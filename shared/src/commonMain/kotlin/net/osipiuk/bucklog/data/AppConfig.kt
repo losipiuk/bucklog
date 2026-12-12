@@ -13,11 +13,13 @@ data class AppConfig(
     val lastCurrency: String?,
     /** This device's grace period for gifts, in months (Settings). */
     val giftMonths: Int,
+    /** This device's home currency (Settings): amounts in any other one get a currency marker. */
+    val defaultCurrency: String,
 ) {
     val isComplete: Boolean get() = !myName.isNullOrBlank() && spreadsheetId != null && accountEmail != null
 
-    /** Currency preselected on the amount screen: the last one used, else the main currency. */
-    val defaultCurrency: String get() = lastCurrency ?: mainCurrency
+    /** Currency preselected on the amount screen: the last one used, else the default currency. */
+    val preselectedCurrency: String get() = lastCurrency ?: defaultCurrency
 
     internal companion object Keys {
         const val MY_NAME = "my_name"
@@ -28,6 +30,8 @@ data class AppConfig(
         const val TIME_ZONE = "time_zone"
         const val LAST_CURRENCY = "last_currency"
         const val GIFT_MONTHS = "gift_months"
+        const val DEFAULT_CURRENCY = "default_currency"
+        const val FALLBACK_DEFAULT_CURRENCY = "PLN"
 
         fun from(values: Map<String, String>) = AppConfig(
             myName = values[MY_NAME],
@@ -38,6 +42,7 @@ data class AppConfig(
             timeZone = values[TIME_ZONE],
             lastCurrency = values[LAST_CURRENCY],
             giftMonths = Gifts.parseMonths(values[GIFT_MONTHS]),
+            defaultCurrency = values[DEFAULT_CURRENCY] ?: FALLBACK_DEFAULT_CURRENCY,
         )
     }
 }

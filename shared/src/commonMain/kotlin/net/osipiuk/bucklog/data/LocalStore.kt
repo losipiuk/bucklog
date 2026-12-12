@@ -36,6 +36,7 @@ class LocalStore(
         timeZone: String? = null,
         lastCurrency: String? = null,
         giftMonths: Int? = null,
+        defaultCurrency: String? = null,
     ) = withContext(io) {
         q.transaction {
             myName?.let { q.putValue(AppConfig.MY_NAME, it) }
@@ -46,6 +47,7 @@ class LocalStore(
             timeZone?.let { q.putValue(AppConfig.TIME_ZONE, it) }
             lastCurrency?.let { q.putValue(AppConfig.LAST_CURRENCY, it) }
             giftMonths?.let { q.putValue(AppConfig.GIFT_MONTHS, it.toString()) }
+            defaultCurrency?.let { q.putValue(AppConfig.DEFAULT_CURRENCY, it) }
         }
     }
 

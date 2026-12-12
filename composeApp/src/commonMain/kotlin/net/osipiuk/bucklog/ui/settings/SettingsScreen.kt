@@ -52,6 +52,7 @@ import net.osipiuk.bucklog.ui.AppIcons
 import net.osipiuk.bucklog.ui.LocalStrings
 import net.osipiuk.bucklog.ui.Platform
 import net.osipiuk.bucklog.ui.Strings
+import net.osipiuk.bucklog.ui.add.CurrencyPicker
 import net.osipiuk.bucklog.ui.clearedMessage
 import net.osipiuk.bucklog.ui.components.EmojiPicker
 import net.osipiuk.bucklog.ui.components.SyncProblemBanner
@@ -73,6 +74,7 @@ fun SettingsScreen(vm: SettingsViewModel, graph: AppGraph, platform: Platform, o
     val backingUp by vm.backingUp.collectAsState()
     val backup by vm.backup.collectAsState(null)
     val closeAfterAdd by vm.closeAfterAdd.collectAsState()
+    val recentCurrencies by vm.recentCurrencies.collectAsState(emptyList())
     val ui = state ?: return
     val scope = rememberCoroutineScope()
     var name by remember(ui.config.myName) { mutableStateOf(ui.config.myName.orEmpty()) }
@@ -80,6 +82,7 @@ fun SettingsScreen(vm: SettingsViewModel, graph: AppGraph, platform: Platform, o
     var confirm by remember { mutableStateOf<Confirm?>(null) }
     // Number of my past expenses, while asking whether to rename them too.
     var renamePast by remember { mutableStateOf<Long?>(null) }
+    var pickingCurrency by remember { mutableStateOf(false) }
 
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -176,6 +179,16 @@ fun SettingsScreen(vm: SettingsViewModel, graph: AppGraph, platform: Platform, o
                 }
             }
             Text(s.giftPeriodHelp, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Row(
+                Modifier.fillMaxWidth().clickable { pickingCurrency = true }.padding(vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f).padding(end = 12.dp)) {
+                    Text(s.defaultCurrency, style = MaterialTheme.typography.bodyLarge)
+                    Text(s.defaultCurrencyHelp, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                Text(ui.config.defaultCurrency, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
+            }
 
             Section(s.quickAdd)
             Text(s.quickAddHelp, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -237,6 +250,13 @@ fun SettingsScreen(vm: SettingsViewModel, graph: AppGraph, platform: Platform, o
         }
     }
 
+    if (pickingCurrency) {
+        CurrencyPicker(
+            recent = (listOf(ui.config.defaultCurrency) + recentCurrencies).distinct(),
+            onPick = { vm.setDefaultCurrency(it); pickingCurrency = false },
+            onDismiss = { pickingCurrency = false },
+        )
+    }
     editing?.let { (oldName, category) ->
         CategoryDialog(
             initial = category,

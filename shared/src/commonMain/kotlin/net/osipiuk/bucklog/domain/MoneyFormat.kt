@@ -18,4 +18,13 @@ class MoneyFormat(
     fun format(minorUnits: Long, currency: String): String = format(minorUnits, Currencies.digits(currency))
 
     fun formatWithCode(minorUnits: Long, currency: String): String = "${format(minorUnits, currency)} $currency"
+
+    /** With the currency's symbol where it's usually written: "$10.99", "-€5.00", "10.99 zł", "10.00 CHF". */
+    fun formatWithSymbol(minorUnits: Long, currency: String): String {
+        val c = Currencies.find(currency)
+        val symbol = c?.symbol ?: currency
+        if (c?.symbolFirst != true) return "${format(minorUnits, currency)} $symbol"
+        val sign = if (minorUnits < 0) "-" else ""
+        return "$sign$symbol${format(minorUnits.absoluteValue, currency)}"
+    }
 }

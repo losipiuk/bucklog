@@ -56,7 +56,11 @@ data class AddForm(
 data class AddUiState(
     val form: AddForm,
     val currency: String,
+    /** Not the device's default currency: the amount carries its symbol and the chip stands out. */
+    val foreignCurrency: Boolean,
     val amountText: String,
+    /** The amount as the amount screen shows it: with the currency's symbol when [foreignCurrency]. */
+    val markedAmountText: String,
     val suggestions: List<Suggestion>,
     /** Active categories in sheet order (stable, for muscle memory), plus an explicitly picked archived one. */
     val categories: List<Category>,
@@ -84,7 +88,8 @@ class AddViewModel(private val graph: AppGraph, private val platform: Platform) 
     val state: StateFlow<AddUiState?> = combine(
         form, engine, graph.store.categories, graph.store.config, recentCurrencies,
     ) { f, engine, categories, config, recent ->
-        val currency = f.currency ?: config.defaultCurrency
+        val currency = f.currency ?: config.preselectedCurrency
+        val foreign = currency != config.defaultCurrency
         val allNames = categories.map { it.name }.toSet()
         val activeNames = categories.filter { !it.archived }.map { it.name }
         val guess = engine.guessCategory(f.what) { CategoryHints.guess(it, activeNames) }?.takeIf { it in activeNames }
@@ -94,12 +99,14 @@ class AddViewModel(private val graph: AppGraph, private val platform: Platform) 
         AddUiState(
             form = f,
             currency = currency,
+            foreignCurrency = foreign,
             amountText = money.format(f.amount.minorUnits, currency),
+            markedAmountText = if (foreign) money.formatWithSymbol(f.amount.minorUnits, currency) else money.format(f.amount.minorUnits, currency),
             suggestions = engine.suggest(f.what),
             categories = shown,
             allCategories = categories,
             selectedCategory = selected,
-            recentCurrencies = (recent + config.mainCurrency).distinct(),
+            recentCurrencies = (recent + config.defaultCurrency + config.mainCurrency).distinct(),
             giftMonths = config.giftMonths,
         )
     }.stateIn(viewModelScope, SharingStarted.Eagerly, null)

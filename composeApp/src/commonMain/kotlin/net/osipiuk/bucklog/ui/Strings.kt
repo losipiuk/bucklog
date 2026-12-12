@@ -104,6 +104,8 @@ interface Strings {
     val entryBehavior: String
     val closeAfterAdd: String
     val closeAfterAddHelp: String
+    val defaultCurrency: String
+    val defaultCurrencyHelp: String
     val quickAddHelp: String
     val addQuickTile: String
     val quickTileManual: String
@@ -277,6 +279,8 @@ object EnglishStrings : Strings {
     override val entryBehavior = "Adding entries"
     override val closeAfterAdd = "Close after adding an entry"
     override val closeAfterAddHelp = "Turn off to return to an empty amount screen after saving, including in quick add."
+    override val defaultCurrency = "Default currency"
+    override val defaultCurrencyHelp = "Amounts in any other currency show its symbol, like $10.99, so a currency left over from a trip stands out."
     override val quickAddHelp = "Add expenses from anywhere with the “Bucklog” tile in Quick Settings (swipe down from the top of the screen twice)."
     override val addQuickTile = "Add Quick Settings tile"
     override val quickTileManual = "Swipe down twice, tap ✎ (edit), then drag “Bucklog” into your tiles."
@@ -460,6 +464,8 @@ object PolishStrings : Strings {
     override val entryBehavior = "Dodawanie wpisów"
     override val closeAfterAdd = "Zamykaj po dodaniu wpisu"
     override val closeAfterAddHelp = "Wyłącz, aby po zapisie wracać do pustego ekranu kwoty, także w szybkim dodawaniu."
+    override val defaultCurrency = "Domyślna waluta"
+    override val defaultCurrencyHelp = "Kwota w innej walucie ma przy sobie jej symbol, np. $10.99, więc waluta, która została po wyjeździe, od razu rzuca się w oczy."
     override val quickAddHelp = "Dodawaj wydatki z dowolnego miejsca kafelkiem „Bucklog” w Szybkich ustawieniach (dwa razy przesuń palcem w dół od góry ekranu)."
     override val addQuickTile = "Dodaj kafelek do Szybkich ustawień"
     override val quickTileManual = "Przesuń dwa razy w dół, stuknij ✎ (edytuj) i przeciągnij „Bucklog” do kafelków."

@@ -19,6 +19,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.AssistChip
+import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
@@ -78,7 +79,7 @@ fun AmountStep(
             )
         }
         BasicText(
-            text = (if (refund) "+" else "") + state.amountText,
+            text = (if (refund) "+" else "") + state.markedAmountText,
             style = MaterialTheme.typography.displayLarge.tabular.copy(
                 color = amountColor,
                 fontWeight = FontWeight.Medium,
@@ -107,6 +108,15 @@ fun AmountStep(
             AssistChip(
                 onClick = onCurrencyClick,
                 label = { Text(state.currency, style = MaterialTheme.typography.titleMedium) },
+                colors = if (state.foreignCurrency) {
+                    AssistChipDefaults.assistChipColors(
+                        containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+                        labelColor = MaterialTheme.colorScheme.onTertiaryContainer,
+                    )
+                } else {
+                    AssistChipDefaults.assistChipColors()
+                },
+                border = if (state.foreignCurrency) null else AssistChipDefaults.assistChipBorder(enabled = true),
             )
         }
         Spacer(Modifier.weight(1f))
