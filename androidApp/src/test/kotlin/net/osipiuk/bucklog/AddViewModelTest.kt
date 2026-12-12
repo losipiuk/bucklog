@@ -178,4 +178,14 @@ class AddViewModelTest {
         val days = (gift.hiddenUntil!! - before).inWholeDays
         assertTrue(days in 180..185, "about six months, was $days days")
     }
+
+    @Test fun giftsOffInSettingsNeverHideAnEntry() = scenario("false") { store, vm, _ ->
+        store.updateConfig(giftMonths = 0)
+        prepare(vm)
+        vm.toggleGift() // not offered in the UI; even if toggled, nothing gets hidden
+        runCurrent()
+        vm.add()
+        advanceUntilIdle()
+        assertEquals(null, store.recentEntries(10).first().single().hiddenUntil)
+    }
 }

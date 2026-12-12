@@ -301,8 +301,10 @@ The app **launches directly into Add Expense**, with no home screen in between.
 - The owner (the entry's Who = my name) always sees it, marked 🎁 in History while it is hidden.
   In Edit, the owner can turn Gift on (hidden for the grace period from now) or off (visible right away).
   Others never see the switch.
-- **Grace period**: Settings → Adding entries → *Hide gifts for* 1, 3 (default), 6 or 12 months. It is per
+- **Grace period**: Settings → Adding entries → *Hide gifts for* Off, 1, 3 (default), 6 or 12 months. It is per
   device and applies to gifts recorded afterwards; existing gifts keep their date.
+- **Off** means gifts aren't offered on this device: the Gift switch isn't shown on Add, nor in Edit except on
+  my gifts that are still hidden (so they can be revealed). Other people's gifts stay hidden as usual.
 - **Hidden in the app only.** The row is in the shared sheet, so anyone who opens the sheet in Google
   Sheets (or its own totals and pivot tables) sees it. This was a deliberate trade-off for simplicity
   and durability over a private store.

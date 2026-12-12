@@ -126,7 +126,7 @@ fun EditEntryScreen(vm: EditViewModel, onClose: () -> Unit, onDeleted: (net.osip
                 }
             }
             // Only on my own entries; like on the Add screen, the last item of the scrolling form.
-            if (f.mine) {
+            if (vm.canToggleGift(f)) {
                 GiftToggle(
                     checked = vm.isHiddenGift(f),
                     onCheckedChange = vm::setGift,

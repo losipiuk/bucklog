@@ -168,7 +168,7 @@ class AddViewModel(private val graph: AppGraph, private val platform: Platform) 
                         currency = ui.currency,
                         rate = null,
                         status = EntryStatus.PENDING,
-                        hiddenUntil = if (ui.form.gift) Gifts.hiddenUntil(now, config.giftMonths, tz) else null,
+                        hiddenUntil = if (ui.form.gift && config.giftMonths != Gifts.OFF) Gifts.hiddenUntil(now, config.giftMonths, tz) else null,
                     ),
                 )
                 graph.store.updateConfig(lastCurrency = ui.currency)
