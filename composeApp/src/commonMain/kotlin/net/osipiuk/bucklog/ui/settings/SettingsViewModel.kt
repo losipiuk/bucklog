@@ -57,6 +57,13 @@ class SettingsViewModel(private val graph: AppGraph, private val platform: Platf
 
     fun setGiftMonths(months: Int) = viewModelScope.launch { graph.store.updateConfig(giftMonths = months) }
 
+    val recentCurrencies = graph.store.recentCurrencies(6)
+
+    /** Also preselects it on the amount screen, so the next entry starts in the new default. */
+    fun setDefaultCurrency(code: String) = viewModelScope.launch {
+        graph.store.updateConfig(defaultCurrency = code, lastCurrency = code)
+    }
+
     val canAddQuickTile: Boolean get() = platform.canAddQuickTile
 
     fun addQuickTile() = platform.addQuickTile()

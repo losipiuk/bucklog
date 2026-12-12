@@ -21,4 +21,14 @@ class MoneyFormatTest {
         assertEquals("3,530", format.format(3530, "TND"))
         assertEquals("35,30 EUR", format.formatWithCode(3530, "EUR"))
     }
+
+    @Test
+    fun placesCurrencySymbol() {
+        assertEquals("$10,99", format.formatWithSymbol(1099, "USD"))
+        assertEquals("-€5,00", format.formatWithSymbol(-500, "EUR"))
+        assertEquals("¥3 530", format.formatWithSymbol(3530, "JPY"))
+        assertEquals("10,99 zł", format.formatWithSymbol(1099, "PLN"))
+        assertEquals("10,00 CHF", format.formatWithSymbol(1000, "CHF"))
+        assertEquals("10,00 XYZ", format.formatWithSymbol(1000, "XYZ"))
+    }
 }

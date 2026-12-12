@@ -193,6 +193,10 @@ The app **launches directly into Add Expense**, with no home screen in between.
 - Currency chip next to the amount shows the **last used currency** (per device).
   Tapping it opens a picker with recently used currencies first and search below.
   The happy path costs zero extra taps.
+- **Default currency** (Settings, per device, PLN unless changed): the home currency.
+  When any other currency is selected, the amount carries its symbol (`$10.99`,
+  `€5.00`, `10.00 CHF` where there's no common symbol) and the chip is highlighted, so a
+  currency left over from a trip is hard to miss. Choosing a new default also selects it.
 - **Refund toggle**: a small, low-emphasis `↩ Refund` pill on the opposite side of the
   amount from the currency chip, away from the keypad so it's never hit by accident.
   It is off by default and **resets to off after every Add**, so it never costs a tap
@@ -450,7 +454,7 @@ outbox(seq PK, op, entry_id, payload_json, attempts, last_error)
 category(name PK, emoji, archived, position)
 fx_rate(currency, date, rate, PK(currency, date))
 sync_state(key PK, value) -- drive_version, last_pull_at, spreadsheet_id, tz, main_currency
-prefs: my_name, last_currency, gift_months, spreadsheet_id  (platform key-value store)
+prefs: my_name, last_currency, default_currency, gift_months, spreadsheet_id  (platform key-value store)
 ```
 
 Amounts are always integer minor units internally, and rates are exact decimals. There are no floats in the domain.

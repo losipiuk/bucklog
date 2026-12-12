@@ -30,9 +30,18 @@ class LocalStoreTest {
         store.updateConfig(myName = "Łukasz", accountEmail = "l@example.com", spreadsheetId = "abc")
         val config = store.config.first()
         assertTrue(config.isComplete)
-        assertEquals("PLN", config.defaultCurrency)
+        assertEquals("PLN", config.preselectedCurrency)
         store.updateConfig(lastCurrency = "EUR")
-        assertEquals("EUR", store.config.first().defaultCurrency)
+        assertEquals("EUR", store.config.first().preselectedCurrency)
+    }
+
+    @Test
+    fun defaultCurrencyIsPlnUntilChosen() = runTest {
+        assertEquals("PLN", store.config.first().defaultCurrency)
+        store.updateConfig(defaultCurrency = "EUR")
+        val config = store.config.first()
+        assertEquals("EUR", config.defaultCurrency)
+        assertEquals("EUR", config.preselectedCurrency)
     }
 
     @Test
