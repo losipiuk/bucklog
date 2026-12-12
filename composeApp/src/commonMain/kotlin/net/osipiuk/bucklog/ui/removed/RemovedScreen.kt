@@ -39,7 +39,7 @@ import kotlin.math.abs
 @Composable
 fun RemovedScreen(graph: AppGraph, platform: Platform, onBack: () -> Unit) {
     val s = LocalStrings.current
-    val removed by remember { graph.store.removedEntries }.collectAsState(emptyList())
+    val removed by remember { graph.store.visibleRemovedEntries(graph.clock) }.collectAsState(emptyList())
     val scope = rememberCoroutineScope()
     val money = remember { MoneyFormat() }
     val tz = remember { TimeZone.currentSystemDefault() }

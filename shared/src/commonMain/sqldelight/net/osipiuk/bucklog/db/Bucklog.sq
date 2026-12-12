@@ -11,7 +11,8 @@ CREATE TABLE entry (
     rate TEXT,                        -- to main currency; NULL = main currency or not fetched yet
     status TEXT NOT NULL,             -- PENDING | SYNCED | INVALID
     raw_json TEXT,                    -- original cells of an unparseable sheet row
-    in_sheet INTEGER NOT NULL DEFAULT 0 -- 1 once the row is known to exist in the sheet
+    in_sheet INTEGER NOT NULL DEFAULT 0, -- 1 once the row is known to exist in the sheet
+    hidden_until INTEGER              -- epoch millis; a gift hidden from the others until then (SPEC §5.8)
 );
 
 CREATE INDEX entry_ts ON entry(ts DESC);
@@ -43,7 +44,8 @@ CREATE TABLE removed_entry (
     amount_minor INTEGER NOT NULL,
     currency TEXT NOT NULL,
     rate TEXT,
-    removed_at INTEGER NOT NULL
+    removed_at INTEGER NOT NULL,
+    hidden_until INTEGER
 );
 
 CREATE TABLE fx_rate (
@@ -59,8 +61,8 @@ CREATE TABLE setting (
 );
 
 keepRemoved:
-INSERT OR REPLACE INTO removed_entry(id, ts, who, what, category, amount_minor, currency, rate, removed_at)
-SELECT id, ts, who, what, category, amount_minor, currency, rate, ? FROM entry WHERE id = ? AND status != 'INVALID';
+INSERT OR REPLACE INTO removed_entry(id, ts, who, what, category, amount_minor, currency, rate, removed_at, hidden_until)
+SELECT id, ts, who, what, category, amount_minor, currency, rate, ?, hidden_until FROM entry WHERE id = ? AND status != 'INVALID';
 
 removedEntries:
 SELECT * FROM removed_entry ORDER BY removed_at DESC;
@@ -78,8 +80,8 @@ requeueUpsert:
 UPDATE entry SET status = 'PENDING' WHERE id = ?;
 
 insertEntry:
-INSERT OR REPLACE INTO entry(id, ts, who, what, category, amount_minor, currency, rate, status, raw_json, in_sheet)
-VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+INSERT OR REPLACE INTO entry(id, ts, who, what, category, amount_minor, currency, rate, status, raw_json, in_sheet, hidden_until)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
 
 entryById:
 SELECT * FROM entry WHERE id = ?;
@@ -88,7 +90,7 @@ allEntries:
 SELECT * FROM entry ORDER BY ts DESC;
 
 updateEntry:
-UPDATE entry SET ts = ?, who = ?, what = ?, category = ?, amount_minor = ?, currency = ?, rate = ?, status = 'PENDING'
+UPDATE entry SET ts = ?, who = ?, what = ?, category = ?, amount_minor = ?, currency = ?, rate = ?, hidden_until = ?, status = 'PENDING'
 WHERE id = ?;
 
 isInSheet:
@@ -128,7 +130,7 @@ recentEntries:
 SELECT * FROM entry ORDER BY ts DESC LIMIT ?;
 
 historyItems:
-SELECT what, category, who, ts FROM entry WHERE status != 'INVALID';
+SELECT what, category, who, ts, hidden_until FROM entry WHERE status != 'INVALID';
 
 recentCurrencies:
 SELECT currency FROM entry GROUP BY currency ORDER BY max(ts) DESC LIMIT ?;

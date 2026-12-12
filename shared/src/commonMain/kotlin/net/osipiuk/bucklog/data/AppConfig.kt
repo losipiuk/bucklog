@@ -1,5 +1,7 @@
 package net.osipiuk.bucklog.data
 
+import net.osipiuk.bucklog.domain.Gifts
+
 /** What the user configured on first run (SPEC §5.1), plus what was read from the sheet. */
 data class AppConfig(
     val myName: String?,
@@ -9,6 +11,8 @@ data class AppConfig(
     val mainCurrency: String,
     val timeZone: String?,
     val lastCurrency: String?,
+    /** This device's grace period for gifts, in months (Settings). */
+    val giftMonths: Int,
 ) {
     val isComplete: Boolean get() = !myName.isNullOrBlank() && spreadsheetId != null && accountEmail != null
 
@@ -23,6 +27,7 @@ data class AppConfig(
         const val MAIN_CURRENCY = "main_currency"
         const val TIME_ZONE = "time_zone"
         const val LAST_CURRENCY = "last_currency"
+        const val GIFT_MONTHS = "gift_months"
 
         fun from(values: Map<String, String>) = AppConfig(
             myName = values[MY_NAME],
@@ -32,6 +37,7 @@ data class AppConfig(
             mainCurrency = values[MAIN_CURRENCY] ?: "PLN",
             timeZone = values[TIME_ZONE],
             lastCurrency = values[LAST_CURRENCY],
+            giftMonths = Gifts.parseMonths(values[GIFT_MONTHS]),
         )
     }
 }

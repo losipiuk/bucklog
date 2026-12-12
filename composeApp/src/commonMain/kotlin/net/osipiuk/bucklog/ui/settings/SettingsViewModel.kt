@@ -55,6 +55,8 @@ class SettingsViewModel(private val graph: AppGraph, private val platform: Platf
         graph.store.putValue(CLOSE_AFTER_ADD_KEY, enabled.toString())
     }
 
+    fun setGiftMonths(months: Int) = viewModelScope.launch { graph.store.updateConfig(giftMonths = months) }
+
     val canAddQuickTile: Boolean get() = platform.canAddQuickTile
 
     fun addQuickTile() = platform.addQuickTile()

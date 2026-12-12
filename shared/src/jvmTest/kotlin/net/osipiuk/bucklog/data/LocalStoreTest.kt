@@ -12,6 +12,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import kotlin.time.Clock
 import kotlin.time.Instant
 
 class LocalStoreTest {
@@ -42,7 +43,7 @@ class LocalStoreTest {
         assertEquals(listOf("b", "a"), store.recentEntries(10).first().map { it.id })
         assertEquals(2, store.outboxSize())
         assertEquals(listOf("EUR", "PLN"), store.recentCurrencies(5).first())
-        assertEquals(2, store.history.first().size)
+        assertEquals(2, store.history(Clock.System).first().size)
     }
 
     @Test

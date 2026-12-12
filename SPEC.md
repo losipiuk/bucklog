@@ -76,11 +76,12 @@ Key/value pairs:
 
 ### 3.3 Year tabs: `2025`, `2026`, …
 
-| A: Date           | B: Who  | C: What       | D: Category | E: Amount | F: Currency | G: Rate | H: ID      |
-|-------------------|---------|---------------|-------------|-----------|-------------|---------|------------|
-| 2026-09-28 18:42  | Łukasz  | Milk, bread   | Groceries   | 35.30     | PLN         |         | k3f9x2ab   |
-| 2026-09-29 12:10  | Łukasz  | Museum        | Fun         | 24.00     | EUR         | 4.2715  | p8d2m4qa   |
-| 2026-09-30 09:05  | Anna    | Shoes         | Clothes     | -199.00   | PLN         |         | z1c7v0tr   |
+| A: Date           | B: Who  | C: What       | D: Category | E: Amount | F: Currency | G: Rate | H: ID      | I: Hidden until |
+|-------------------|---------|---------------|-------------|-----------|-------------|---------|------------|-----------------|
+| 2026-09-28 18:42  | Łukasz  | Milk, bread   | Groceries   | 35.30     | PLN         |         | k3f9x2ab   |                 |
+| 2026-09-29 12:10  | Łukasz  | Museum        | Fun         | 24.00     | EUR         | 4.2715  | p8d2m4qa   |                 |
+| 2026-09-30 09:05  | Anna    | Shoes         | Clothes     | -199.00   | PLN         |         | z1c7v0tr   |                 |
+| 2026-10-02 17:30  | Anna    | Watch         | Gifts       | 450.00    | PLN         |         | q4w8e2rt   | 2027-01-02      |
 
 - **Date**: a real Sheets date-time value, formatted `yyyy-mm-dd hh:mm`, in the
   spreadsheet's time zone. Typing `2026-09-28` by hand works.
@@ -95,8 +96,12 @@ Key/value pairs:
   (1 unit of Currency = Rate × main currency). It is empty for main-currency rows.
   The app fills it in (§6.7). A rate typed by hand is respected.
 - **ID** (column H): stable row identity used by sync. Short random string (8 chars,
-  base32). It is the last column, greyed out, and can be left empty when adding rows by hand;
+  base32). It is greyed out and can be left empty when adding rows by hand;
   the app fills it in (§6.4).
+- **Hidden until** (column I, added in layout version 2): set for gifts (§5.8). Until that
+  date the row is shown in the app only to the person in Who. Empty = a normal entry; text that
+  isn't a date is treated as empty, so a typo never hides a row. On the first sync after the upgrade,
+  the app writes the header into existing year tabs where I1 is empty.
 - Row 1 is a frozen header. Row order is irrelevant. Users may sort/filter freely.
 - An entry lives in the tab matching the year of its Date.
 
@@ -212,6 +217,9 @@ The app **launches directly into Add Expense**, with no home screen in between.
 - Big **Add** button that names the selected category ("Add · 🛒 Groceries"); also the keyboard's IME action.
 - For a refund, suggestions and the category guess work the same way, so a refund
   normally lands in the category of the original purchase.
+- A **🎁 Gift** switch at the end of the scrolling part (below the categories) marks the entry as a
+  gift (§5.8), so it never takes room above the keyboard. It is off by default and resets after every
+  Add, like Refund. Edit shows the same switch at the end of its form, for my own entries only.
 - Back returns to Step 1 without losing the input.
 
 **Add**
@@ -284,6 +292,23 @@ The app **launches directly into Add Expense**, with no home screen in between.
 - **Use another sheet** (Settings) and **Sign out** (menu) clear the local copy (warning if changes
   haven't synced yet), then return to setup.
 - Debug builds only: **Add demo expenses** (~6 months of realistic fake data), for trying out History.
+
+### 5.8 Gifts
+- A gift is an entry the others shouldn't see yet. The entry is written to the sheet as usual, with
+  **Hidden until** = now + the grace period (calendar months, whole seconds).
+- Until then, other people's apps hide it **completely**: no History row, not in totals, not in
+  autocomplete or category guesses, not in Removed. Afterwards it appears on its original date.
+- The owner (the entry's Who = my name) always sees it, marked 🎁 in History while it is hidden.
+  In Edit, the owner can turn Gift on (hidden for the grace period from now) or off (visible right away).
+  Others never see the switch.
+- **Grace period**: Settings → Adding entries → *Hide gifts for* 1, 3 (default), 6 or 12 months. It is per
+  device and applies to gifts recorded afterwards; existing gifts keep their date.
+- **Hidden in the app only.** The row is in the shared sheet, so anyone who opens the sheet in Google
+  Sheets (or its own totals and pivot tables) sees it. This was a deliberate trade-off for simplicity
+  and durability over a private store.
+- Other people's gifts are kept in the local DB (just not shown), so their edits (e.g. a category
+  rename) write the row back with its Hidden until date intact. App versions from before gifts read
+  only columns A–H, so they show gifts; everyone should update.
 
 ---
 
@@ -416,13 +441,14 @@ entry(
   currency TEXT,
   rate TEXT NULL,          -- decimal string to main currency; NULL = main currency or pending
   status TEXT,             -- synced | pending | invalid
-  raw_json TEXT NULL       -- original cells for invalid rows
+  raw_json TEXT NULL,      -- original cells for invalid rows
+  hidden_until INTEGER NULL -- epoch millis; a gift hidden from the others until then (§5.8)
 )
 outbox(seq PK, op, entry_id, payload_json, attempts, last_error)
 category(name PK, emoji, archived, position)
 fx_rate(currency, date, rate, PK(currency, date))
 sync_state(key PK, value) -- drive_version, last_pull_at, spreadsheet_id, tz, main_currency
-prefs: my_name, last_currency, spreadsheet_id  (platform key-value store)
+prefs: my_name, last_currency, gift_months, spreadsheet_id  (platform key-value store)
 ```
 
 Amounts are always integer minor units internally, and rates are exact decimals. There are no floats in the domain.
@@ -522,10 +548,11 @@ bucklog/
 | 10 | Category metadata | Name + optional emoji + archived; no color |
 | 11 | "Who" | Editable in Edit only (e.g. logging a spouse's cash expense) |
 | 12 | Note field | Not in the Add flow |
-| 13 | Extra sheet columns | Columns after H are ignored and never cleared |
+| 13 | Extra sheet columns | Columns after I are ignored and never cleared (I became Hidden until in layout v2) |
 | 14 | OAuth app | Google Cloud project owned by lukasz@osipiuk.net, consent screen "In production" (§4.1) |
 | 15 | Distribution | Sideloaded APK, one release keystore |
 | 16 | FX rate day | Latest NBP rate published on or before the expense date |
+| 17 | Gifts | Hidden from others in the app only (row is in the shared sheet with a Hidden until date); 3 months by default |
 
 ## 14. Open questions
 None at the moment.

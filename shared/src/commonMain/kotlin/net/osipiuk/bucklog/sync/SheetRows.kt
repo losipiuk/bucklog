@@ -62,10 +62,11 @@ data class SheetRow(
     val cells: List<JsonElement>,
 )
 
-/** Year tab columns (SPEC §3.3): Date | Who | What | Category | Amount | Currency | Rate | ID. */
+/** Year tab columns (SPEC §3.3): Date | Who | What | Category | Amount | Currency | Rate | ID | Hidden until. */
 object SheetRows {
-    const val COLUMNS = 8
+    const val COLUMNS = 9
     private const val ID_COLUMN = 7
+    private const val HIDDEN_UNTIL_COLUMN = 8
 
     /** Parses rows read from A2 with UNFORMATTED_VALUE; skips blank rows. */
     fun parse(tab: String, rows: List<List<JsonElement>>, tz: TimeZone, mainCurrency: String): List<SheetRow> =
@@ -94,7 +95,15 @@ object SheetRows {
             currency = currency,
             rate = cell(6)?.let(::parseRate),
             status = EntryStatus.SYNCED,
+            // Unreadable text here just means "not hidden": a typo must never make a row vanish for everyone.
+            hiddenUntil = cell(HIDDEN_UNTIL_COLUMN)?.let { parseDate(it, tz) },
         )
+    }
+
+    private fun parseDate(cell: JsonElement, tz: TimeZone): Instant? {
+        val primitive = cell as? JsonPrimitive ?: return null
+        if (!primitive.isString) return primitive.doubleOrNull?.let { SheetDates.fromSerial(it, tz) }
+        return primitive.content.trim().ifEmpty { null }?.let { SheetDates.parseText(it, tz) }
     }
 
     fun toRow(entry: Entry, tz: TimeZone): List<JsonElement> = listOf(
@@ -106,6 +115,7 @@ object SheetRows {
         JsonPrimitive(entry.currency),
         entry.rate?.takeIf { DECIMAL.matches(it) }?.let(::decimal) ?: JsonPrimitive(""),
         JsonPrimitive(entry.id),
+        entry.hiddenUntil?.let { JsonPrimitive(SheetDates.toSerial(it, tz)) } ?: JsonPrimitive(""),
     )
 
     fun rawJson(cells: List<JsonElement>): String = JsonArray(cells).toString()

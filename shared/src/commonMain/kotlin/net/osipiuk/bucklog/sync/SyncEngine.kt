@@ -65,7 +65,7 @@ class SyncEngine(
             // Read the version before pulling: a change made after this point triggers another pull next time.
             val version = drive.getFile(spreadsheetId).version
             val outcome = if (!force && version != null && version == store.value(SyncStatus.DRIVE_VERSION) &&
-                store.pendingEntryOps().isEmpty() && store.value(SyncStatus.FORMATS_APPLIED) == spreadsheetId
+                store.pendingEntryOps().isEmpty() && store.value(SyncStatus.FORMATS_APPLIED) == layoutKey(spreadsheetId)
             ) {
                 SyncOutcome.UpToDate
             } else {
@@ -111,7 +111,7 @@ class SyncEngine(
         val sheetIds = spreadsheet.sheets.associate { it.properties.title to (it.properties.sheetId ?: 0) }
         val yearTabs = sheetIds.keys.filter(SheetLayout::isYearTab).sorted()
         val ranges = listOf(SheetLayout.range(SheetLayout.CATEGORIES, "A2:C"), SheetLayout.range(SheetLayout.SETTINGS, "A2:B")) +
-            yearTabs.map { SheetLayout.range(it, "A2:H") }
+            yearTabs.map { SheetLayout.range(it, "A2:I") }
         val values = sheets.batchGet(spreadsheetId, ranges).map { it.values }
 
         val sheetConfig = SheetSetup.parseSettings(values[1])
@@ -185,7 +185,7 @@ class SyncEngine(
         val fresh: Map<String, List<List<JsonElement>>> = if (rowTabs.isEmpty()) {
             emptyMap()
         } else {
-            rowTabs.zip(sheets.batchGet(spreadsheetId, rowTabs.map { SheetLayout.range(it, "A2:H") })).associate { (tab, range) -> tab to range.values }
+            rowTabs.zip(sheets.batchGet(spreadsheetId, rowTabs.map { SheetLayout.range(it, "A2:I") })).associate { (tab, range) -> tab to range.values }
         }
         val rowById = buildMap {
             fresh.forEach { (tab, rows) -> rows.forEachIndexed { i, cells -> idOf(cells)?.let { putIfAbsent(it, tab to i + 2) } } }
@@ -215,7 +215,7 @@ class SyncEngine(
             if (snapshot.byId[id] != null && now == null) continue
             val tab = tabOf(entry)
             if (now != null && now.first == tab) {
-                updates += ValueRange(range = SheetLayout.range(tab, "A${now.second}:H${now.second}"), values = listOf(SheetRows.toRow(entry, tz)))
+                updates += ValueRange(range = SheetLayout.range(tab, "A${now.second}:I${now.second}"), values = listOf(SheetRows.toRow(entry, tz)))
             } else {
                 // New entry, or its date moved it to another year's tab.
                 now?.let { (oldTab, row) -> deletes.getOrPut(oldTab) { mutableListOf() } += row }
@@ -240,19 +240,32 @@ class SyncEngine(
             val after = if (tab in newTabs) 1 else (fresh[tab]?.size ?: 0) + 1
             sheets.append(
                 spreadsheetId,
-                SheetLayout.range(tab, "A${after + 1}:H"),
+                SheetLayout.range(tab, "A${after + 1}:I"),
                 tabEntries.sortedBy { it.timestamp }.map { SheetRows.toRow(it, tz) },
             )
         }
         // Appended rows are inserted rows, which don't inherit column formats: reapply them so the
         // Date column shows dates, not serial numbers. Once per spreadsheet, fix every year tab.
-        val formatAll = store.value(SyncStatus.FORMATS_APPLIED) != spreadsheetId
+        val formatAll = store.value(SyncStatus.FORMATS_APPLIED) != layoutKey(spreadsheetId)
         val formatTabs = (if (formatAll) snapshot.sheetIds.keys.filter(SheetLayout::isYearTab) else emptyList()) +
             appends.keys.filter { it !in newTabs }
         val requests = formatTabs.distinct().flatMap { SheetLayout.yearTabFormat(snapshot.sheetIds.getValue(it)) } +
             deletes.flatMap { (tab, rowNumbers) -> rowNumbers.sortedDescending().map { deleteRow(snapshot.sheetIds.getValue(tab), it) } }
         if (requests.isNotEmpty()) sheets.batchUpdate(spreadsheetId, requests)
-        if (formatAll) store.putValue(SyncStatus.FORMATS_APPLIED, spreadsheetId)
+        if (formatAll) {
+            // Year tabs from before a column was added lack its header (new tabs get the full header row).
+            // Only empty header cells are filled: a heading someone typed there by hand stays.
+            val oldTabs = snapshot.sheetIds.keys.filter(SheetLayout::isYearTab).filter { it !in newTabs }.sorted()
+            val headerless = if (oldTabs.isEmpty()) emptyList() else {
+                oldTabs.zip(sheets.batchGet(spreadsheetId, oldTabs.map { SheetLayout.range(it, "I1") }))
+                    .filter { (_, range) -> (range.values.firstOrNull()?.firstOrNull() as? JsonPrimitive)?.content.isNullOrBlank() }
+                    .map { it.first }
+            }
+            if (headerless.isNotEmpty()) {
+                sheets.batchUpdateValues(spreadsheetId, headerless.map { ValueRange(range = SheetLayout.range(it, "I1"), values = listOf(listOf(JsonPrimitive(SheetLayout.HIDDEN_UNTIL)))) })
+            }
+            store.putValue(SyncStatus.FORMATS_APPLIED, layoutKey(spreadsheetId))
+        }
 
         // Read back what we wrote: a collision we couldn't prevent should at least not go unnoticed.
         val writtenTabs = (fresh.keys + appends.keys).sorted()
@@ -260,7 +273,7 @@ class SyncEngine(
             emptyMap()
         } else {
             buildMap {
-                writtenTabs.zip(sheets.batchGet(spreadsheetId, writtenTabs.map { SheetLayout.range(it, "A2:H") })).forEach { (_, range) ->
+                writtenTabs.zip(sheets.batchGet(spreadsheetId, writtenTabs.map { SheetLayout.range(it, "A2:I") })).forEach { (_, range) ->
                     range.values.forEach { cells -> idOf(cells)?.let { putIfAbsent(it, cells) } }
                 }
             }
@@ -327,7 +340,11 @@ class SyncEngine(
         read.timestamp.epochSeconds == wrote.timestamp.epochSeconds && read.who == wrote.who.trim() &&
             read.what == wrote.what.trim() && read.category == wrote.category.trim() &&
             read.amountMinor == wrote.amountMinor && read.currency == wrote.currency &&
-            read.rate?.toDoubleOrNull() == wrote.rate?.toDoubleOrNull()
+            read.rate?.toDoubleOrNull() == wrote.rate?.toDoubleOrNull() &&
+            read.hiddenUntil?.epochSeconds == wrote.hiddenUntil?.epochSeconds
+
+    /** Marks which layout version has been applied to which spreadsheet (see [SheetLayout.LAYOUT_VERSION]). */
+    private fun layoutKey(spreadsheetId: String) = "$spreadsheetId#${SheetLayout.LAYOUT_VERSION}"
 
     private fun idOf(cells: List<JsonElement>): String? = (cells.getOrNull(7) as? JsonPrimitive)?.content?.trim()?.ifEmpty { null }
 

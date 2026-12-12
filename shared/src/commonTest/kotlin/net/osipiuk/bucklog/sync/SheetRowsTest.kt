@@ -35,7 +35,7 @@ class SheetRowsTest {
     fun writesExactDecimals() {
         val entry = Entry("abc", Instant.parse("2026-09-28T16:42:00Z"), "Łukasz", "Milk", "Food", 3530, "PLN", null, EntryStatus.PENDING)
         val row = JsonArray(SheetRows.toRow(entry, warsaw)).toString()
-        assertTrue(""","Łukasz","Milk","Food",35.30,"PLN","","abc"]""" in row, row)
+        assertTrue(""","Łukasz","Milk","Food",35.30,"PLN","","abc",""]""" in row, row)
         val refund = JsonArray(SheetRows.toRow(entry.copy(amountMinor = -5, currency = "EUR", rate = "4.2715"), warsaw)).toString()
         assertTrue("-0.05,\"EUR\",4.2715" in refund, refund)
         val yen = JsonArray(SheetRows.toRow(entry.copy(amountMinor = 3530, currency = "JPY"), warsaw)).toString()

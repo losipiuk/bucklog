@@ -110,7 +110,7 @@ fun HistoryScreen(
             }
             val ui = state ?: return@Column
             SyncProblemBanner(ui.sync, graph, platform)
-            val removedCount by remember { graph.store.removedEntries }.collectAsState(emptyList())
+            val removedCount by remember { graph.store.visibleRemovedEntries(graph.clock) }.collectAsState(emptyList())
             if (removedCount.isNotEmpty()) {
                 TextButton(onClick = onRemoved, modifier = Modifier.padding(horizontal = 8.dp)) { Text(s.recentlyRemovedButton(removedCount.size)) }
             }
@@ -246,7 +246,8 @@ private fun EntryRow(entry: Entry, ui: HistoryUiState, money: MoneyFormat, tz: T
                 if (showDate) time.shortLabel() else time.time.label(),
             ).filter { it.isNotEmpty() }.joinToString(" · ")
             Text(
-                if (invalid) s.cantReadRow else details + if (entry.status == EntryStatus.PENDING) " · ⏳" else "",
+                if (invalid) s.cantReadRow else details + (if (entry.isHiddenGift(ui.now)) " · 🎁" else "") +
+                    if (entry.status == EntryStatus.PENDING) " · ⏳" else "",
                 style = MaterialTheme.typography.bodySmall,
                 color = if (invalid) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,

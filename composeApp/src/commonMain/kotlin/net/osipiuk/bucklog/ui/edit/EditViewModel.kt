@@ -20,6 +20,9 @@ import kotlinx.datetime.toLocalDateTime
 import net.osipiuk.bucklog.domain.AmountInput
 import net.osipiuk.bucklog.domain.Category
 import net.osipiuk.bucklog.domain.Entry
+import net.osipiuk.bucklog.domain.Gifts
+import net.osipiuk.bucklog.ui.label
+import kotlin.time.Instant
 import net.osipiuk.bucklog.domain.MoneyFormat
 import net.osipiuk.bucklog.ui.AppGraph
 import net.osipiuk.bucklog.ui.Platform
@@ -36,6 +39,10 @@ data class EditForm(
     val who: String,
     val date: LocalDate,
     val time: LocalTime,
+    /** Kept as loaded unless the owner toggles Gift (others never see the switch). */
+    val hiddenUntil: Instant?,
+    /** The entry is mine, so I may mark it as a gift or reveal it. */
+    val mine: Boolean,
     val error: String? = null,
     val saving: Boolean = false,
 )
@@ -57,6 +64,19 @@ class EditViewModel(
     /** Collected directly by text fields: it updates synchronously as the user types. */
     val form: StateFlow<EditForm?> = _form
     private var tz = TimeZone.currentSystemDefault()
+    private var giftMonths = Gifts.DEFAULT_MONTHS
+
+    /** A gift still hidden from the others. */
+    fun isHiddenGift(f: EditForm): Boolean = f.hiddenUntil?.let { graph.clock.now() < it } == true
+
+    /** "until" date of a hidden gift, as shown under the switch. */
+    fun hiddenUntilLabel(f: EditForm): String? = f.hiddenUntil?.takeIf { isHiddenGift(f) }?.toLocalDateTime(tz)?.date?.label()
+
+    /** On: hidden for the configured grace period from now. Off: visible to everyone right away. */
+    fun setGift(on: Boolean) = update {
+        val now = Instant.fromEpochSeconds(graph.clock.now().epochSeconds)
+        copy(hiddenUntil = if (on) Gifts.hiddenUntil(now, giftMonths, tz) else null)
+    }
 
     /**
      * (Re)loads the entry. Called every time the screen opens: the view model outlives the screen
@@ -68,6 +88,7 @@ class EditViewModel(
             val config = graph.store.config.first()
             config.timeZone?.let { runCatching { TimeZone.of(it) }.getOrNull() }?.let { tz = it }
             val entry = graph.store.entry(entryId) ?: return@launch
+            giftMonths = config.giftMonths
             val at = entry.timestamp.toLocalDateTime(tz)
             _form.value = EditForm(
                 original = entry,
@@ -79,6 +100,8 @@ class EditViewModel(
                 who = entry.who,
                 date = at.date,
                 time = LocalTime(at.hour, at.minute),
+                hiddenUntil = entry.hiddenUntil,
+                mine = entry.who == config.myName,
             )
         }
     }
@@ -140,6 +163,7 @@ class EditViewModel(
                         currency = f.currency,
                         // The rate belongs to the currency and day; fetch again if either changed.
                         rate = original.rate.takeIf { sameDay && f.currency == original.currency },
+                        hiddenUntil = f.hiddenUntil,
                     ),
                 )
                 platform.requestSync()

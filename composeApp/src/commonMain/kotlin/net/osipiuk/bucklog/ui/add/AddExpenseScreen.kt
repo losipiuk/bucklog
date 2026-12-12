@@ -89,6 +89,7 @@ fun AddExpenseScreen(
                     onCategory = vm::pickCategory,
                     onCreateCategory = vm::createCategory,
                     onAdd = vm::add,
+                    onToggleGift = vm::toggleGift,
                 )
             }
         }

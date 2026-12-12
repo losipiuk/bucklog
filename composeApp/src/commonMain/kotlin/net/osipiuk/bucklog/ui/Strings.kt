@@ -18,6 +18,13 @@ interface Strings {
     val filterOrAddCategory: String
     val add: String
     val addRefund: String
+    val gift: String
+    fun giftHelp(months: Int): String
+    fun giftHiddenUntil(date: String): String
+    val giftPeriod: String
+    val giftPeriodHelp: String
+    fun months(n: Int): String
+    fun monthsShort(n: Int): String
     val searchCurrency: String
     fun added(amount: String, category: String, refund: Boolean): String
 
@@ -183,6 +190,13 @@ object EnglishStrings : Strings {
     override val filterOrAddCategory = "Filter or add category"
     override val add = "Add"
     override val addRefund = "Add refund"
+    override val gift = "🎁 Gift"
+    override fun giftHelp(months: Int) = "Others won't see it in the app for ${months(months)}."
+    override fun giftHiddenUntil(date: String) = "Others won't see it in the app until $date."
+    override val giftPeriod = "Hide gifts for"
+    override val giftPeriodHelp = "Expenses marked 🎁 Gift are hidden from everyone else in the app for this long. They are still visible in the Google Sheet itself."
+    override fun months(n: Int) = if (n == 1) "1 month" else "$n months"
+    override fun monthsShort(n: Int) = "$n mo"
     override val searchCurrency = "Search currency"
     override fun added(amount: String, category: String, refund: Boolean) = (if (refund) "Refund " else "") + "$amount · $category"
 
@@ -354,6 +368,17 @@ object PolishStrings : Strings {
     override val filterOrAddCategory = "Filtruj lub dodaj kategorię"
     override val add = "Dodaj"
     override val addRefund = "Dodaj zwrot"
+    override val gift = "🎁 Prezent"
+    override fun giftHelp(months: Int) = "Inni nie zobaczą go w aplikacji przez ${months(months)}."
+    override fun giftHiddenUntil(date: String) = "Inni nie zobaczą go w aplikacji do $date."
+    override val giftPeriod = "Ukrywaj prezenty przez"
+    override val giftPeriodHelp = "Wydatki oznaczone jako 🎁 Prezent są przez ten czas ukryte przed innymi w aplikacji. W samym arkuszu Google nadal je widać."
+    override fun months(n: Int) = "$n " + when {
+        n == 1 -> "miesiąc"
+        n % 10 in 2..4 && n % 100 !in 12..14 -> "miesiące"
+        else -> "miesięcy"
+    }
+    override fun monthsShort(n: Int) = "$n mies."
     override val searchCurrency = "Szukaj waluty"
     override fun added(amount: String, category: String, refund: Boolean) = (if (refund) "Zwrot " else "") + "$amount · $category"
 

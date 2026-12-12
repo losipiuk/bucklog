@@ -65,7 +65,7 @@ class SheetSetupTest {
         assertTrue("\"RAW\"" in valuesBody)
         assertTrue("""["Spożywcze","🛒",false]""" in valuesBody)
         assertTrue("""["main_currency","PLN"]""" in valuesBody)
-        assertTrue("""["Date","Who","What","Category","Amount","Currency","Rate","ID"]""" in valuesBody)
+        assertTrue("""["Date","Who","What","Category","Amount","Currency","Rate","ID","Hidden until"]""" in valuesBody)
         assertEquals("/v4/spreadsheets/new:batchUpdate", formats.url.encodedPath)
         assertTrue("ONE_OF_RANGE" in formats.bodyText())
         assertTrue("'Categories'!\$A\$2:\$A" in formats.bodyText())
