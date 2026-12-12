@@ -12,7 +12,7 @@ import net.osipiuk.bucklog.domain.WhatsNew.UNRELEASED
 
 val englishReleaseNotes = listOf(
     ReleaseNotes(
-        UNRELEASED,
+        11,
         listOf(
             "🎁 Gifts: turn on Gift when adding an expense and the others won't see it in the app for 3 months. " +
                 "Change the time or turn gifts off in Settings. It's still visible in the Google Sheet itself.",
@@ -25,7 +25,7 @@ val englishReleaseNotes = listOf(
 
 val polishReleaseNotes = listOf(
     ReleaseNotes(
-        UNRELEASED,
+        11,
         listOf(
             "🎁 Prezenty: włącz Prezent przy dodawaniu wydatku, a inni nie zobaczą go w aplikacji przez 3 miesiące. " +
                 "Czas zmienisz albo prezenty wyłączysz w Ustawieniach. W samym arkuszu Google nadal go widać.",
