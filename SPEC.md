@@ -323,8 +323,10 @@ The app **launches directly into Add Expense**, with no home screen in between.
   It shows once; the quick-add panel never shows it.
 - A fresh install (or a new setup) doesn't show it. An update from a version before this screen existed
   shows just the current release's notes.
-- Notes are written in the app (English and Polish), per `versionCode`. Add them for the next versionCode
-  before running the release script; a release without notes shows nothing.
+- Notes are written in the app (English and Polish, `ui/whatsnew/ReleaseNotesText.kt`), per `versionCode`. They are
+  **collected as features land**: each user-visible change adds a bullet to the `UNRELEASED` entry in the same PR.
+  `scripts/release.sh` stamps that entry with the new `versionCode` in the release commit; `UNRELEASED` notes are
+  never shown. A release without notes shows nothing.
 ---
 
 ## 6. Sync

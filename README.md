@@ -106,9 +106,12 @@ as long as they're signed with the same release key.
 
 ### Publish a new release
 
-First, add **What's new** notes for the next `versionCode` (the current one plus one) to `releaseNotes` in
-`composeApp/src/commonMain/kotlin/net/osipiuk/bucklog/ui/Strings.kt`, in English and Polish, and merge them. Users see
-them once after updating. Then run these three commands, replacing `0.5.0` with the new version number:
+**What's new** notes are collected as features land: every user-visible change adds a bullet, in English and
+Polish, to the `UNRELEASED` entry at the top of both lists in
+`composeApp/src/commonMain/kotlin/net/osipiuk/bucklog/ui/whatsnew/ReleaseNotesText.kt`, in the same PR. The release
+script stamps them with the new `versionCode`, and users see them once after updating.
+
+Run these three commands, replacing `0.5.0` with the new version number:
 
 ```sh
 git checkout main
@@ -120,8 +123,10 @@ The release script stops without changing anything if you're not on `main`, have
 sync with GitHub, or the version was already released. Otherwise it:
 
 1. increases `versionCode` by one and sets `versionName` to the new version in `androidApp/build.gradle.kts`;
-2. commits this as "Release v0.5.0" and tags it `v0.5.0`;
-3. pushes the commit and the tag to GitHub.
+2. replaces `UNRELEASED` in the What's new notes with that `versionCode` (with only a warning if there are none, e.g.
+   for a bugfix-only release);
+3. commits this as "Release v0.5.0" and tags it `v0.5.0`;
+4. pushes the commit and the tag to GitHub.
 
 The tag starts the **Release** workflow on GitHub, which runs the tests and builds two signed files:
 `bucklog-v0.5.0.apk` for installing directly on phones, and `bucklog-v0.5.0.aab` (an app bundle) for uploading to
