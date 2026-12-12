@@ -1,0 +1,37 @@
+package net.osipiuk.bucklog.ui.whatsnew
+
+import net.osipiuk.bucklog.domain.ReleaseNotes
+import net.osipiuk.bucklog.domain.WhatsNew.UNRELEASED
+
+// "What's new" notes (SPEC §5.9), newest first, in English and Polish.
+//
+// Collect them as you go: every user-visible change adds a bullet to the UNRELEASED entry at the top of BOTH
+// lists, in the same PR (start a new UNRELEASED entry if the top one already has a version code).
+// scripts/release.sh replaces UNRELEASED with the new versionCode in the release commit, which freezes those
+// notes for that release. UNRELEASED notes are never shown in the app.
+
+val englishReleaseNotes = listOf(
+    ReleaseNotes(
+        UNRELEASED,
+        listOf(
+            "🎁 Gifts: turn on Gift when adding an expense and the others won't see it in the app for 3 months. " +
+                "Change the time or turn gifts off in Settings. It's still visible in the Google Sheet itself.",
+            "Paying in another currency? The amount now shows its symbol, like $10.99, so a currency left over " +
+                "from a trip stands out. Set your default currency in Settings.",
+            "The Quick Settings tile now shows the piggy bank.",
+        ),
+    ),
+)
+
+val polishReleaseNotes = listOf(
+    ReleaseNotes(
+        UNRELEASED,
+        listOf(
+            "🎁 Prezenty: włącz Prezent przy dodawaniu wydatku, a inni nie zobaczą go w aplikacji przez 3 miesiące. " +
+                "Czas zmienisz albo prezenty wyłączysz w Ustawieniach. W samym arkuszu Google nadal go widać.",
+            "Płacisz w innej walucie? Kwota pokazuje teraz jej symbol, np. $10.99, więc waluta pozostała po " +
+                "wyjeździe od razu rzuca się w oczy. Domyślną walutę ustawisz w Ustawieniach.",
+            "Kafelek w Szybkich ustawieniach pokazuje teraz świnkę.",
+        ),
+    ),
+)

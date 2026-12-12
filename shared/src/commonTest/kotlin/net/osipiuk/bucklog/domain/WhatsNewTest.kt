@@ -20,6 +20,13 @@ class WhatsNewTest {
     }
 
     @Test
+    fun unreleasedNotesAreNeverShown() {
+        val withUnreleased = notes + ReleaseNotes(WhatsNew.UNRELEASED, listOf("soon"))
+        assertEquals(listOf(12, 11), WhatsNew.pending(withUnreleased, lastSeen = 10, current = 12).map { it.versionCode })
+        assertEquals(emptyList(), WhatsNew.pending(withUnreleased, lastSeen = 12, current = 12))
+    }
+
+    @Test
     fun updateFromBeforeTheScreenExistedShowsOnlyTheCurrentRelease() {
         assertEquals(listOf(11), WhatsNew.pending(notes, lastSeen = null, current = 11).map { it.versionCode })
     }
