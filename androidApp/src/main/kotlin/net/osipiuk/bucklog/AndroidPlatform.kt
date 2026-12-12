@@ -138,6 +138,10 @@ class AndroidPlatform(
 
     override val isDebugBuild: Boolean get() = BuildConfig.DEBUG
 
+    override val appVersionCode: Int get() = BuildConfig.VERSION_CODE
+
+    override val appVersionName: String get() = BuildConfig.VERSION_NAME
+
     override val language: String get() = Locale.getDefault().language
 
     override val country: String get() = Locale.getDefault().country

@@ -2,6 +2,7 @@ package net.osipiuk.bucklog.ui
 
 import androidx.compose.runtime.staticCompositionLocalOf
 import net.osipiuk.bucklog.domain.InviteLinks
+import net.osipiuk.bucklog.domain.ReleaseNotes
 
 /** All user-facing text. Plain Kotlin so it works the same on Android and iOS. */
 interface Strings {
@@ -38,6 +39,12 @@ interface Strings {
     val who: String
     val save: String
     val ok: String
+    val whatsNewTitle: String
+    fun whatsNewVersion(versionName: String): String
+    val gotIt: String
+
+    /** Release notes for the "What's new" screen, by versionCode (SPEC §5.9). Add an entry before every release. */
+    val releaseNotes: List<ReleaseNotes>
     val errEnterAmount: String
     val errChooseCategory: String
     val errWhoPaid: String
@@ -212,6 +219,21 @@ object EnglishStrings : Strings {
     override val who = "Who"
     override val save = "Save"
     override val ok = "OK"
+    override val whatsNewTitle = "What's new"
+    override fun whatsNewVersion(versionName: String) = "Bucklog $versionName"
+    override val gotIt = "Got it"
+    override val releaseNotes = listOf(
+        ReleaseNotes(
+            11,
+            listOf(
+                "🎁 Gifts: turn on Gift when adding an expense and the others won't see it in the app for 3 months. " +
+                    "Change the time or turn gifts off in Settings. It's still visible in the Google Sheet itself.",
+                "Paying in another currency? The amount now shows its symbol, like $10.99, so a currency left over " +
+                    "from a trip stands out. Set your default currency in Settings.",
+                "The Quick Settings tile now shows the piggy bank.",
+            ),
+        ),
+    )
     override val errEnterAmount = "Enter an amount"
     override val errChooseCategory = "Choose a category"
     override val errWhoPaid = "Who paid?"
@@ -397,6 +419,21 @@ object PolishStrings : Strings {
     override val who = "Kto"
     override val save = "Zapisz"
     override val ok = "OK"
+    override val whatsNewTitle = "Co nowego"
+    override fun whatsNewVersion(versionName: String) = "Bucklog $versionName"
+    override val gotIt = "Rozumiem"
+    override val releaseNotes = listOf(
+        ReleaseNotes(
+            11,
+            listOf(
+                "🎁 Prezenty: włącz Prezent przy dodawaniu wydatku, a inni nie zobaczą go w aplikacji przez 3 miesiące. " +
+                    "Czas zmienisz albo prezenty wyłączysz w Ustawieniach. W samym arkuszu Google nadal go widać.",
+                "Płacisz w innej walucie? Kwota pokazuje teraz jej symbol, np. $10.99, więc waluta pozostała po " +
+                    "wyjeździe od razu rzuca się w oczy. Domyślną walutę ustawisz w Ustawieniach.",
+                "Kafelek w Szybkich ustawieniach pokazuje teraz świnkę.",
+            ),
+        ),
+    )
     override val errEnterAmount = "Wpisz kwotę"
     override val errChooseCategory = "Wybierz kategorię"
     override val errWhoPaid = "Kto zapłacił?"

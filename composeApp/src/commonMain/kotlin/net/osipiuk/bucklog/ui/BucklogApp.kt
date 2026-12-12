@@ -1,5 +1,8 @@
 package net.osipiuk.bucklog.ui
 
+import net.osipiuk.bucklog.ui.whatsnew.WhatsNewScreen
+import net.osipiuk.bucklog.domain.WhatsNew
+import net.osipiuk.bucklog.domain.ReleaseNotes
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.imePadding
@@ -69,13 +72,40 @@ fun BucklogApp(
                 val config by graph.store.config.collectAsState(null)
                 val current = config ?: return@Surface
                 if (!current.isComplete) {
+                    // A fresh install (or a new setup) has nothing to catch up on: only later updates get "What's new".
+                    LaunchedEffect(Unit) { graph.store.putValue(WhatsNew.SEEN_KEY, platform.appVersionCode.toString()) }
                     SetupScreen(viewModel { SetupViewModel(graph, platform) })
                 } else {
                     Screens(graph, platform)
                     InvitePrompt(graph, current.spreadsheetId, current.spreadsheetName.orEmpty())
+                    WhatsNewPrompt(graph, platform)
                 }
             }
         }
+    }
+}
+
+/** Shows "What's new" once after an update (SPEC §5.9); only in the full app, not the quick-add panel. */
+@Composable
+private fun WhatsNewPrompt(graph: AppGraph, platform: Platform) {
+    val s = LocalStrings.current
+    val scope = rememberCoroutineScope()
+    var releases by remember { mutableStateOf(emptyList<ReleaseNotes>()) }
+    LaunchedEffect(Unit) {
+        val current = platform.appVersionCode
+        val seen = graph.store.value(WhatsNew.SEEN_KEY)?.toIntOrNull()
+        if (seen == current) return@LaunchedEffect
+        val pending = WhatsNew.pending(s.releaseNotes, seen, current)
+        if (pending.isEmpty()) graph.store.putValue(WhatsNew.SEEN_KEY, current.toString()) else releases = pending
+    }
+    if (releases.isNotEmpty()) {
+        val dismiss = {
+            releases = emptyList()
+            scope.launch { graph.store.putValue(WhatsNew.SEEN_KEY, platform.appVersionCode.toString()) }
+            Unit
+        }
+        platform.BackHandler(enabled = true, onBack = dismiss)
+        WhatsNewScreen(releases, platform.appVersionName, dismiss)
     }
 }
 

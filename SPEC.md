@@ -316,6 +316,15 @@ The app **launches directly into Add Expense**, with no home screen in between.
   rename) write the row back with its Hidden until date intact. App versions from before gifts read
   only columns A–H, so they show gifts; everyone should update.
 
+
+### 5.9 What's new
+- On the first launch of the full app after an update, a full-screen **What's new** lists what changed since
+  the last version whose notes were shown (several releases at once if some were skipped), then **Got it**.
+  It shows once; the quick-add panel never shows it.
+- A fresh install (or a new setup) doesn't show it. An update from a version before this screen existed
+  shows just the current release's notes.
+- Notes are written in the app (English and Polish), per `versionCode`. Add them for the next versionCode
+  before running the release script; a release without notes shows nothing.
 ---
 
 ## 6. Sync
