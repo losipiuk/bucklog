@@ -172,7 +172,7 @@ fun SettingsScreen(vm: SettingsViewModel, graph: AppGraph, platform: Platform, o
                         onClick = { vm.setGiftMonths(months) },
                         shape = SegmentedButtonDefaults.itemShape(i, Gifts.MONTH_OPTIONS.size),
                         icon = {},
-                    ) { Text(s.monthsShort(months), maxLines = 1) }
+                    ) { Text(if (months == Gifts.OFF) s.giftsOff else s.monthsShort(months), maxLines = 1) }
                 }
             }
             Text(s.giftPeriodHelp, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

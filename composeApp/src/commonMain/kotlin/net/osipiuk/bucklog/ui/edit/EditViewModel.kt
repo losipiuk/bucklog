@@ -66,6 +66,12 @@ class EditViewModel(
     private var tz = TimeZone.currentSystemDefault()
     private var giftMonths = Gifts.DEFAULT_MONTHS
 
+    /**
+     * My entry, and gifts are on in Settings, or it is still a hidden gift (with gifts off, the switch only
+     * remains so it can be revealed).
+     */
+    fun canToggleGift(f: EditForm): Boolean = f.mine && (giftMonths != Gifts.OFF || isHiddenGift(f))
+
     /** A gift still hidden from the others. */
     fun isHiddenGift(f: EditForm): Boolean = f.hiddenUntil?.let { graph.clock.now() < it } == true
 
@@ -75,7 +81,7 @@ class EditViewModel(
     /** On: hidden for the configured grace period from now. Off: visible to everyone right away. */
     fun setGift(on: Boolean) = update {
         val now = Instant.fromEpochSeconds(graph.clock.now().epochSeconds)
-        copy(hiddenUntil = if (on) Gifts.hiddenUntil(now, giftMonths, tz) else null)
+        copy(hiddenUntil = if (on && giftMonths != Gifts.OFF) Gifts.hiddenUntil(now, giftMonths, tz) else null)
     }
 
     /**

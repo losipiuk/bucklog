@@ -54,6 +54,7 @@ import net.osipiuk.bucklog.ui.AppIcons
 import net.osipiuk.bucklog.ui.LocalExtraColors
 import net.osipiuk.bucklog.ui.LocalStrings
 import net.osipiuk.bucklog.ui.components.GiftToggle
+import net.osipiuk.bucklog.domain.Gifts
 import net.osipiuk.bucklog.ui.tabular
 
 @Composable
@@ -190,12 +191,15 @@ fun DetailsStep(
                 }
             }
             // At the end of the scrolling part: rarely needed, so it must not cost room above the keyboard.
-            GiftToggle(
-                checked = state.form.gift,
-                onCheckedChange = { onToggleGift() },
-                supportingText = s.giftHelp(state.giftMonths),
-                modifier = Modifier.padding(top = 8.dp),
-            )
+            // Not offered at all when gifts are turned off in Settings.
+            if (state.giftMonths != Gifts.OFF) {
+                GiftToggle(
+                    checked = state.form.gift,
+                    onCheckedChange = { onToggleGift() },
+                    supportingText = s.giftHelp(state.giftMonths),
+                    modifier = Modifier.padding(top = 8.dp),
+                )
+            }
         }
         state.form.error?.let {
             Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(horizontal = 16.dp))
