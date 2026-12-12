@@ -9,13 +9,16 @@ import kotlin.time.Instant
 object Gifts {
     const val DEFAULT_MONTHS = 3
 
-    /** Grace periods offered in Settings, in months. */
-    val MONTH_OPTIONS = listOf(1, 3, 6, 12)
+    /** "Off": gifts aren't offered on this device (the Gift switch is hidden), so nothing new gets hidden. */
+    const val OFF = 0
+
+    /** Settings choices, in months: [OFF], then the grace periods. */
+    val MONTH_OPTIONS = listOf(OFF, 1, 3, 6, 12)
 
     /** When a gift recorded [now] becomes visible to everyone: [months] calendar months later, in whole seconds. */
     fun hiddenUntil(now: Instant, months: Int, tz: TimeZone): Instant =
         Instant.fromEpochSeconds(now.plus(months, DateTimeUnit.MONTH, tz).epochSeconds)
 
-    /** Parses the stored setting; anything unexpected falls back to [DEFAULT_MONTHS]. */
-    fun parseMonths(stored: String?): Int = stored?.toIntOrNull()?.takeIf { it > 0 } ?: DEFAULT_MONTHS
+    /** Parses the stored setting ([OFF] or a grace period); anything unexpected falls back to [DEFAULT_MONTHS]. */
+    fun parseMonths(stored: String?): Int = stored?.toIntOrNull()?.takeIf { it >= OFF } ?: DEFAULT_MONTHS
 }

@@ -21,7 +21,8 @@ class GiftsTest {
     fun parsesMonthsSetting() {
         assertEquals(3, Gifts.parseMonths(null))
         assertEquals(6, Gifts.parseMonths("6"))
-        assertEquals(3, Gifts.parseMonths("0"))
+        assertEquals(Gifts.OFF, Gifts.parseMonths("0"))
+        assertEquals(3, Gifts.parseMonths("-1"))
         assertEquals(3, Gifts.parseMonths("x"))
     }
 
