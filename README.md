@@ -106,7 +106,9 @@ as long as they're signed with the same release key.
 
 ### Publish a new release
 
-Run these three commands, replacing `0.5.0` with the new version number:
+First, add **What's new** notes for the next `versionCode` (the current one plus one) to `releaseNotes` in
+`composeApp/src/commonMain/kotlin/net/osipiuk/bucklog/ui/Strings.kt`, in English and Polish, and merge them. Users see
+them once after updating. Then run these three commands, replacing `0.5.0` with the new version number:
 
 ```sh
 git checkout main

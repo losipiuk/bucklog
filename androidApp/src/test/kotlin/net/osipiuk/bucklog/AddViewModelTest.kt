@@ -52,6 +52,8 @@ class AddViewModelTest {
         override val deviceCurrency = "PLN"
         override val timeZoneId = "Europe/Warsaw"
         override val isDebugBuild = false
+        override val appVersionCode = 1
+        override val appVersionName = "1.0"
         override val language = "en"
         override val country = "PL"
     }

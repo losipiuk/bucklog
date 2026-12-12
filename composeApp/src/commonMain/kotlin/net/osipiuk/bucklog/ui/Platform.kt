@@ -38,6 +38,10 @@ interface Platform {
     val deviceCurrency: String
     val timeZoneId: String
 
+    /** This build's versionCode and versionName (for "What's new", SPEC §5.9). */
+    val appVersionCode: Int
+    val appVersionName: String
+
     /** Debug build: shows developer tools such as demo data. */
     val isDebugBuild: Boolean
 
