@@ -13,6 +13,7 @@ import net.osipiuk.bucklog.domain.Category
 import net.osipiuk.bucklog.domain.Entry
 import net.osipiuk.bucklog.domain.EntryStatus
 import net.osipiuk.bucklog.domain.HistoryItem
+import kotlin.time.Clock
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Instant
 
@@ -34,6 +35,7 @@ class LocalStore(
         mainCurrency: String? = null,
         timeZone: String? = null,
         lastCurrency: String? = null,
+        giftMonths: Int? = null,
     ) = withContext(io) {
         q.transaction {
             myName?.let { q.putValue(AppConfig.MY_NAME, it) }
@@ -43,6 +45,7 @@ class LocalStore(
             mainCurrency?.let { q.putValue(AppConfig.MAIN_CURRENCY, it) }
             timeZone?.let { q.putValue(AppConfig.TIME_ZONE, it) }
             lastCurrency?.let { q.putValue(AppConfig.LAST_CURRENCY, it) }
+            giftMonths?.let { q.putValue(AppConfig.GIFT_MONTHS, it.toString()) }
         }
     }
 
@@ -60,8 +63,12 @@ class LocalStore(
 
     fun recentEntries(limit: Long): Flow<List<Entry>> = q.recentEntries(limit, ::toEntry).asFlow().mapToList(io)
 
-    /** Every entry, newest first (including rows that couldn't be read). */
+    /** Every entry, newest first (including rows that couldn't be read), gifts hidden from me included. */
     val allEntries: Flow<List<Entry>> = q.allEntries(::toEntry).asFlow().mapToList(io)
+
+    /** What the UI may show: [allEntries] minus other people's gifts still in their grace period. */
+    fun visibleEntries(clock: Clock): Flow<List<Entry>> =
+        combine(allEntries, config) { entries, c -> entries.filter { it.isVisibleTo(c.myName, clock.now()) } }
 
     /** Names in the Who column, most recently active first. */
     val people: Flow<List<String>> = q.knownPeople().asFlow().mapToList(io)
@@ -81,7 +88,10 @@ class LocalStore(
     /** Saves an edit and queues it for upload. The exchange rate is kept only if [Entry.rate] still holds it. */
     suspend fun updateEntry(e: Entry) = withContext(io) {
         q.transaction {
-            q.updateEntry(e.timestamp.toEpochMilliseconds(), e.who, e.what, e.category, e.amountMinor, e.currency, e.rate, e.id)
+            q.updateEntry(
+                e.timestamp.toEpochMilliseconds(), e.who, e.what, e.category, e.amountMinor, e.currency, e.rate,
+                e.hiddenUntil?.toEpochMilliseconds(), e.id,
+            )
             q.enqueue(OP_UPSERT, e.id)
         }
     }
@@ -166,12 +176,19 @@ class LocalStore(
     }
 
     /** Entries that disappeared from the sheet, newest first. */
-    val removedEntries: Flow<List<RemovedEntry>> = q.removedEntries { id, ts, who, what, category, amount, currency, rate, removedAt ->
+    val removedEntries: Flow<List<RemovedEntry>> = q.removedEntries { id, ts, who, what, category, amount, currency, rate, removedAt, hiddenUntil ->
         RemovedEntry(
-            Entry(id, Instant.fromEpochMilliseconds(ts), who, what, category, amount, currency, rate, EntryStatus.PENDING),
+            Entry(
+                id, Instant.fromEpochMilliseconds(ts), who, what, category, amount, currency, rate, EntryStatus.PENDING,
+                hiddenUntil?.let(Instant::fromEpochMilliseconds),
+            ),
             Instant.fromEpochMilliseconds(removedAt),
         )
     }.asFlow().mapToList(io)
+
+    /** [removedEntries] minus other people's gifts still in their grace period. */
+    fun visibleRemovedEntries(clock: Clock): Flow<List<RemovedEntry>> =
+        combine(removedEntries, config) { removed, c -> removed.filter { it.entry.isVisibleTo(c.myName, clock.now()) } }
 
     /** Puts a removed entry back: it's uploaded again as new. */
     suspend fun restoreRemoved(removed: RemovedEntry) = withContext(io) {
@@ -255,9 +272,16 @@ class LocalStore(
         )
     }
 
-    val history: Flow<List<HistoryItem>> =
-        q.historyItems { what, category, who, ts -> HistoryItem(what, category, who, Instant.fromEpochMilliseconds(ts)) }
-            .asFlow().mapToList(io)
+    /** Autocomplete history, without other people's gifts still in their grace period (their names would give them away). */
+    fun history(clock: Clock): Flow<List<HistoryItem>> = combine(
+        q.historyItems { what, category, who, ts, hiddenUntil ->
+            HistoryItem(what, category, who, Instant.fromEpochMilliseconds(ts)) to hiddenUntil?.let(Instant::fromEpochMilliseconds)
+        }.asFlow().mapToList(io),
+        config,
+    ) { items, c ->
+        val now = clock.now()
+        items.filter { (item, hiddenUntil) -> hiddenUntil == null || now >= hiddenUntil || item.who == c.myName }.map { it.first }
+    }
 
     fun recentCurrencies(limit: Long): Flow<List<String>> = q.recentCurrencies(limit).asFlow().mapToList(io)
 
@@ -318,11 +342,14 @@ class LocalStore(
     private fun toEntry(
         id: String, ts: Long, who: String, what: String, category: String, amount: Long,
         currency: String, rate: String?, status: String, @Suppress("UNUSED_PARAMETER") raw: String?,
-        @Suppress("UNUSED_PARAMETER") inSheet: Long,
-    ) = Entry(id, Instant.fromEpochMilliseconds(ts), who, what, category, amount, currency, rate, EntryStatus.valueOf(status))
+        @Suppress("UNUSED_PARAMETER") inSheet: Long, hiddenUntil: Long?,
+    ) = Entry(
+        id, Instant.fromEpochMilliseconds(ts), who, what, category, amount, currency, rate, EntryStatus.valueOf(status),
+        hiddenUntil?.let(Instant::fromEpochMilliseconds),
+    )
 
     private fun net.osipiuk.bucklog.db.BucklogQueries.insert(e: Entry, raw: String?, inSheet: Boolean) = insertEntry(
         e.id, e.timestamp.toEpochMilliseconds(), e.who, e.what, e.category, e.amountMinor, e.currency, e.rate,
-        e.status.name, raw, if (inSheet) 1 else 0,
+        e.status.name, raw, if (inSheet) 1 else 0, e.hiddenUntil?.toEpochMilliseconds(),
     )
 }

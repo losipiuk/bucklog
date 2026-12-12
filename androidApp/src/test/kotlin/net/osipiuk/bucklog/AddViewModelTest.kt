@@ -158,4 +158,24 @@ class AddViewModelTest {
         assertEquals(1, host.messages.size)
         assertEquals(2, store.outboxSize())
     }
+
+    @Test fun giftIsHiddenForTheConfiguredMonthsAndOffAgainForTheNextEntry() = scenario("false") { store, vm, _ ->
+        store.updateConfig(giftMonths = 6)
+        prepare(vm)
+        vm.toggleGift()
+        runCurrent()
+        assertEquals(6, vm.state.value!!.giftMonths)
+        val before = kotlin.time.Clock.System.now()
+        vm.add()
+        advanceUntilIdle()
+        assertFalse(vm.state.value!!.form.gift, "Gift resets after every Add, like Refund")
+        prepare(vm)
+        runCurrent()
+        vm.add()
+        advanceUntilIdle()
+        val (plain, gift) = store.recentEntries(10).first().sortedBy { it.hiddenUntil != null }
+        assertEquals(null, plain.hiddenUntil)
+        val days = (gift.hiddenUntil!! - before).inWholeDays
+        assertTrue(days in 180..185, "about six months, was $days days")
+    }
 }

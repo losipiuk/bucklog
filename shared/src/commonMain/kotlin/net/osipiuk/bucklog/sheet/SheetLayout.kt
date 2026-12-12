@@ -17,10 +17,20 @@ object SheetLayout {
 
     val categoriesHeader = listOf("Name", "Emoji", "Archived")
     val settingsHeader = listOf("Key", "Value")
-    val yearHeader = listOf("Date", "Who", "What", "Category", "Amount", "Currency", "Rate", "ID")
+    val yearHeader = listOf("Date", "Who", "What", "Category", "Amount", "Currency", "Rate", "ID", HIDDEN_UNTIL)
+
+    /** Column I of year tabs (added after ID in layout version 2): when a gift becomes visible to everyone. */
+    const val HIDDEN_UNTIL = "Hidden until"
+
+    /**
+     * Bumped when year tabs gain columns or formats; existing sheets are brought up to date once
+     * per spreadsheet and version (headers and formats of every year tab).
+     */
+    const val LAYOUT_VERSION = 2
     val logHeader = listOf("Time", "Who", "Action", "ID", "Before", "After")
 
     const val DATE_PATTERN = "yyyy-mm-dd hh:mm"
+    const val DAY_PATTERN = "yyyy-mm-dd"
 
     fun yearTab(year: Int): String = year.toString()
 
@@ -55,6 +65,7 @@ object SheetLayout {
         numberFormat(sheetId, col = 0, type = "DATE_TIME", pattern = DATE_PATTERN),
         numberFormat(sheetId, col = 4, type = "NUMBER", pattern = "#,##0.00"),
         numberFormat(sheetId, col = 6, type = "NUMBER", pattern = "0.0000"),
+        numberFormat(sheetId, col = 8, type = "DATE", pattern = DAY_PATTERN),
         repeatCell(
             sheetId, startRow = 1, endRow = null, startCol = 7, endCol = 8,
             format = buildJsonObject {

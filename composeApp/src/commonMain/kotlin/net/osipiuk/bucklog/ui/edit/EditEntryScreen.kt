@@ -49,6 +49,7 @@ import kotlinx.datetime.LocalTime
 import net.osipiuk.bucklog.ui.AppIcons
 import net.osipiuk.bucklog.ui.LocalExtraColors
 import net.osipiuk.bucklog.ui.LocalStrings
+import net.osipiuk.bucklog.ui.components.GiftToggle
 import net.osipiuk.bucklog.ui.add.CurrencyPicker
 import net.osipiuk.bucklog.ui.add.label
 import net.osipiuk.bucklog.ui.label
@@ -123,6 +124,14 @@ fun EditEntryScreen(vm: EditViewModel, onClose: () -> Unit, onDeleted: (net.osip
                 OutlinedButton(onClick = { pickingTime = true }, modifier = Modifier.weight(1f)) {
                     Text("${f.time.hour.toString().padStart(2, '0')}:${f.time.minute.toString().padStart(2, '0')}")
                 }
+            }
+            // Only on my own entries; like on the Add screen, the last item of the scrolling form.
+            if (f.mine) {
+                GiftToggle(
+                    checked = vm.isHiddenGift(f),
+                    onCheckedChange = vm::setGift,
+                    supportingText = vm.hiddenUntilLabel(f)?.let(s::giftHiddenUntil),
+                )
             }
             f.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
         }

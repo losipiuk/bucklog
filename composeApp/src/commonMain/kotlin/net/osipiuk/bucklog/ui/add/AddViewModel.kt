@@ -19,6 +19,8 @@ import net.osipiuk.bucklog.domain.Category
 import net.osipiuk.bucklog.domain.CategoryHints
 import net.osipiuk.bucklog.domain.Entry
 import net.osipiuk.bucklog.domain.EntryStatus
+import net.osipiuk.bucklog.domain.Gifts
+import kotlinx.datetime.TimeZone
 import net.osipiuk.bucklog.domain.MoneyFormat
 import net.osipiuk.bucklog.domain.Suggestion
 import net.osipiuk.bucklog.domain.SuggestionEngine
@@ -40,6 +42,8 @@ data class AddForm(
     val amount: AmountInput = AmountInput(),
     val currency: String? = null,
     val refund: Boolean = false,
+    /** Hidden from the others for [AddUiState.giftMonths] (SPEC §5.8). Off again after every Add, like Refund. */
+    val gift: Boolean = false,
     val what: String = "",
     /** Category chosen by tapping a chip; overrides the guess until What changes via a suggestion. */
     val pickedCategory: String? = null,
@@ -60,6 +64,7 @@ data class AddUiState(
     val allCategories: List<Category>,
     val selectedCategory: String?,
     val recentCurrencies: List<String>,
+    val giftMonths: Int,
 ) {
     val canContinue: Boolean get() = !form.amount.isZero && !form.saving && !form.done
     val canAdd: Boolean get() = canContinue && selectedCategory != null && !form.saving
@@ -70,7 +75,7 @@ class AddViewModel(private val graph: AppGraph, private val platform: Platform) 
     private val money = MoneyFormat()
     private val form = MutableStateFlow(AddForm())
 
-    private val engine = combine(graph.store.history, graph.store.config) { history, config ->
+    private val engine = combine(graph.store.history(graph.clock), graph.store.config) { history, config ->
         SuggestionEngine(history, me = config.myName.orEmpty(), now = graph.clock.now())
     }.stateIn(viewModelScope, SharingStarted.Eagerly, SuggestionEngine(emptyList(), "", graph.clock.now()))
 
@@ -95,6 +100,7 @@ class AddViewModel(private val graph: AppGraph, private val platform: Platform) 
             allCategories = categories,
             selectedCategory = selected,
             recentCurrencies = (recent + config.mainCurrency).distinct(),
+            giftMonths = config.giftMonths,
         )
     }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
@@ -105,6 +111,8 @@ class AddViewModel(private val graph: AppGraph, private val platform: Platform) 
     fun press(key: AmountKey) = editForm { it.copy(amount = it.amount.press(key)) }
 
     fun toggleRefund() = editForm { it.copy(refund = !it.refund) }
+
+    fun toggleGift() = editForm { it.copy(gift = !it.gift) }
 
     fun selectCurrency(code: String) = editForm { it.copy(currency = code) }
 
@@ -146,11 +154,13 @@ class AddViewModel(private val graph: AppGraph, private val platform: Platform) 
                 val shouldClose = parseCloseAfterAdd(graph.store.value(CLOSE_AFTER_ADD_KEY))
                 val config = graph.store.config.first()
                 val minor = ui.form.amount.minorUnits.let { if (ui.form.refund) -it else it }
+                // Whole seconds: that's what survives a round trip through the sheet.
+                val now = Instant.fromEpochSeconds(graph.clock.now().epochSeconds)
+                val tz = config.timeZone?.let { runCatching { TimeZone.of(it) }.getOrNull() } ?: TimeZone.currentSystemDefault()
                 graph.store.addEntry(
                     Entry(
                         id = newEntryId(),
-                        // Whole seconds: that's what survives a round trip through the sheet.
-                        timestamp = Instant.fromEpochSeconds(graph.clock.now().epochSeconds),
+                        timestamp = now,
                         who = config.myName.orEmpty(),
                         what = ui.form.what.trim(),
                         category = category,
@@ -158,6 +168,7 @@ class AddViewModel(private val graph: AppGraph, private val platform: Platform) 
                         currency = ui.currency,
                         rate = null,
                         status = EntryStatus.PENDING,
+                        hiddenUntil = if (ui.form.gift) Gifts.hiddenUntil(now, config.giftMonths, tz) else null,
                     ),
                 )
                 graph.store.updateConfig(lastCurrency = ui.currency)

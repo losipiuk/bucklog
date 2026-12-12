@@ -58,7 +58,7 @@ class SyncEngineTest {
 
         assertIs<SyncOutcome.Synced>(engine.sync())
 
-        assertEquals(listOf(serial, "Łukasz", "Milk", "Food", 35.3, "PLN", null, "aaaa0001"), google.rows("2026")[1])
+        assertEquals(listOf(serial, "Łukasz", "Milk", "Food", 35.3, "PLN", null, "aaaa0001", null), google.rows("2026")[1])
         assertEquals(EntryStatus.SYNCED, local().getValue("aaaa0001").status)
         assertEquals(0, store.outboxSize())
     }
@@ -171,7 +171,7 @@ class SyncEngineTest {
         assertEquals(EntryStatus.INVALID, invalid.status)
         assertEquals("Weird", invalid.what)
         assertEquals("twelve", google.rows("2026")[1][4])
-        assertTrue(store.history.first().none { it.what == "Weird" }, "invalid rows don't feed suggestions")
+        assertTrue(store.history(Clock.System).first().none { it.what == "Weird" }, "invalid rows don't feed suggestions")
     }
 
     @Test
@@ -483,5 +483,58 @@ class SyncEngineTest {
 
         assertNotNull(store.syncStatus.first().error)
         assertEquals(SyncErrorKind.ACCESS, store.syncStatus.first().errorKind, "missing sheet → pick it again")
+    }
+
+    @Test
+    fun uploadsGiftWithHiddenUntilDate() = runTest {
+        val until = Instant.parse("2026-12-28T19:00:00Z") // 20:00 Warsaw
+        store.addEntry(entry("gift0001", what = "Necklace").copy(hiddenUntil = until))
+
+        engine.sync()
+
+        val row = google.rows("2026")[1]
+        assertEquals("gift0001", row[7])
+        assertEquals(SheetDates.toSerial(until, kotlinx.datetime.TimeZone.of("Europe/Warsaw")), row[8])
+        assertEquals(until, local().getValue("gift0001").hiddenUntil)
+        assertEquals(0, store.outboxSize(), "the read-back sees the same hidden-until date")
+    }
+
+    @Test
+    fun hidesOtherPeoplesGiftsUntilTheirDate() = runTest {
+        val warsaw = kotlinx.datetime.TimeZone.of("Europe/Warsaw")
+        val future = SheetDates.toSerial(Instant.parse("2026-12-01T10:00:00Z"), warsaw)
+        val past = SheetDates.toSerial(Instant.parse("2026-09-01T10:00:00Z"), warsaw)
+        google.handEdit {
+            appendRow("2026", serial, "Anna", "Watch for Łukasz", "Food", 500, "PLN", "", "anna0001", future)
+            appendRow("2026", serial, "Anna", "Old gift", "Food", 20, "PLN", "", "anna0002", past)
+            appendRow("2026", serial, "Łukasz", "Scarf for Anna", "Food", 80, "PLN", "", "mine0001", future)
+            appendRow("2026", serial, "Anna", "Typo", "Food", 5, "PLN", "", "anna0003", "soon")
+        }
+
+        engine.sync()
+
+        val now = object : Clock { override fun now() = Instant.parse("2026-09-28T20:00:00Z") }
+        assertEquals(4, local().size, "everything is kept locally, so edits by others never drop the date")
+        val visible = store.visibleEntries(now).first().map { it.id }.toSet()
+        assertEquals(setOf("anna0002", "mine0001", "anna0003"), visible)
+        assertTrue(store.history(now).first().none { it.what == "Watch for Łukasz" }, "a hidden gift doesn't leak via suggestions")
+        val later = object : Clock { override fun now() = Instant.parse("2026-12-02T00:00:00Z") }
+        assertTrue("anna0001" in store.visibleEntries(later).first().map { it.id }, "visible to everyone after its date")
+    }
+
+    @Test
+    fun addsHiddenUntilHeaderToExistingYearTabsOnce() = runTest {
+        google.addTab("2025", header)
+        google.addTab("2024", headerRow("Date", "Who", "What", "Category", "Amount", "Currency", "Rate", "ID", "My notes"))
+        store.addEntry(entry("aaaa0001"))
+
+        engine.sync()
+
+        assertEquals("Hidden until", google.rows("2025")[0][8])
+        assertEquals("Hidden until", google.rows("2026")[0][8])
+        assertEquals("My notes", google.rows("2024")[0][8], "a heading typed by hand is kept")
+        google.setCell("2025", 1, 8, "Renamed by hand")
+        engine.sync(force = true)
+        assertEquals("Renamed by hand", google.rows("2025")[0][8], "written once per spreadsheet, not on every sync")
     }
 }

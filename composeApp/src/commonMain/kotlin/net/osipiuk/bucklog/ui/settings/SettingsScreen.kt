@@ -46,6 +46,7 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import net.osipiuk.bucklog.data.ThemeMode
 import net.osipiuk.bucklog.domain.Category
+import net.osipiuk.bucklog.domain.Gifts
 import net.osipiuk.bucklog.ui.AppGraph
 import net.osipiuk.bucklog.ui.AppIcons
 import net.osipiuk.bucklog.ui.LocalStrings
@@ -163,6 +164,18 @@ fun SettingsScreen(vm: SettingsViewModel, graph: AppGraph, platform: Platform, o
                 Switch(checked = closeAfterAdd, onCheckedChange = vm::setCloseAfterAdd,
                     modifier = Modifier.semantics { contentDescription = s.closeAfterAdd })
             }
+            Text(s.giftPeriod, style = MaterialTheme.typography.bodyLarge)
+            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                Gifts.MONTH_OPTIONS.forEachIndexed { i, months ->
+                    SegmentedButton(
+                        selected = ui.config.giftMonths == months,
+                        onClick = { vm.setGiftMonths(months) },
+                        shape = SegmentedButtonDefaults.itemShape(i, Gifts.MONTH_OPTIONS.size),
+                        icon = {},
+                    ) { Text(s.monthsShort(months), maxLines = 1) }
+                }
+            }
+            Text(s.giftPeriodHelp, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
             Section(s.quickAdd)
             Text(s.quickAddHelp, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

@@ -18,6 +18,7 @@ import net.osipiuk.bucklog.domain.History
 import net.osipiuk.bucklog.domain.HistoryGroup
 import net.osipiuk.bucklog.ui.AppGraph
 import net.osipiuk.bucklog.ui.Platform
+import kotlin.time.Instant
 
 data class HistoryUiState(
     val groups: List<HistoryGroup>,
@@ -28,6 +29,8 @@ data class HistoryUiState(
     val mainCurrency: String,
     val sync: SyncStatus?,
     val isEmpty: Boolean,
+    /** When the list was built; my gifts hidden from the others until later get a 🎁. */
+    val now: Instant,
 )
 
 private data class Filters(val query: String, val category: String?, val grouping: Grouping)
@@ -47,7 +50,7 @@ class HistoryViewModel(private val graph: AppGraph, private val platform: Platfo
     private val filters = combine(query, category, grouping, ::Filters)
 
     val state: StateFlow<HistoryUiState?> = combine(
-        graph.store.allEntries, graph.store.categories, graph.store.config, filters, graph.store.syncStatus,
+        graph.store.visibleEntries(graph.clock), graph.store.categories, graph.store.config, filters, graph.store.syncStatus,
     ) { entries, categories, config, f, sync ->
         val tz = config.timeZone?.let { runCatching { TimeZone.of(it) }.getOrNull() } ?: TimeZone.currentSystemDefault()
         val filtered = History.filter(entries, f.query, f.category)
@@ -60,6 +63,7 @@ class HistoryViewModel(private val graph: AppGraph, private val platform: Platfo
             mainCurrency = config.mainCurrency,
             sync = sync,
             isEmpty = entries.isEmpty(),
+            now = graph.clock.now(),
         )
     }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
