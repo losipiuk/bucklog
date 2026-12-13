@@ -12,6 +12,13 @@ import net.osipiuk.bucklog.domain.WhatsNew.UNRELEASED
 
 val englishReleaseNotes = listOf(
     ReleaseNotes(
+        UNRELEASED,
+        listOf(
+            "Reinstalling Bucklog now starts fresh instead of restoring an old copy from your Google backup, " +
+                "which could resend outdated changes. Everything is in the family sheet anyway.",
+        ),
+    ),
+    ReleaseNotes(
         12,
         listOf(
             "A small sync status in the top corner of the main screen: green when everything is in the sheet, " +
@@ -31,6 +38,13 @@ val englishReleaseNotes = listOf(
 )
 
 val polishReleaseNotes = listOf(
+    ReleaseNotes(
+        UNRELEASED,
+        listOf(
+            "Ponowna instalacja Bucklog zaczyna teraz od zera zamiast przywracać starą kopię z kopii zapasowej Google, " +
+                "która mogła ponownie wysłać nieaktualne zmiany. Wszystko i tak jest w arkuszu rodziny.",
+        ),
+    ),
     ReleaseNotes(
         12,
         listOf(

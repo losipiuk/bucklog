@@ -9,6 +9,8 @@
         android:supportsRtl="true"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:fullBackupContent="@xml/backup_rules"
         android:theme="@style/Theme.Bucklog">
         <!--
           singleTask: the Picker's return link comes back to this instance (closing the Custom Tab).
