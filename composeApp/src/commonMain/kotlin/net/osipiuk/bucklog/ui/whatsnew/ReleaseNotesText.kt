@@ -12,7 +12,7 @@ import net.osipiuk.bucklog.domain.WhatsNew.UNRELEASED
 
 val englishReleaseNotes = listOf(
     ReleaseNotes(
-        UNRELEASED,
+        12,
         listOf(
             "A small sync status in the top corner of the main screen: green when everything is in the sheet, " +
                 "yellow or red when changes wait too long or sync fails. Tap it for details and Sync now.",
@@ -32,7 +32,7 @@ val englishReleaseNotes = listOf(
 
 val polishReleaseNotes = listOf(
     ReleaseNotes(
-        UNRELEASED,
+        12,
         listOf(
             "Mały status synchronizacji w górnym rogu ekranu głównego: zielony, gdy wszystko jest w arkuszu, " +
                 "żółty lub czerwony, gdy zmiany czekają za długo albo synchronizacja się nie udaje. Dotknij, by zobaczyć szczegóły.",

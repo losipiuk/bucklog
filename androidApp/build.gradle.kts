@@ -22,8 +22,8 @@ android {
         applicationId = "net.osipiuk.bucklog"
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.compileSdk.get().toInt()
-        versionCode = 11
-        versionName = "0.8.0"
+        versionCode = 12
+        versionName = "0.8.1"
         buildConfigField("String", "PICKER_API_KEY", localProp("bucklog.pickerApiKey"))
         buildConfigField("String", "CLOUD_PROJECT_NUMBER", localProp("bucklog.cloudProjectNumber"))
     }
