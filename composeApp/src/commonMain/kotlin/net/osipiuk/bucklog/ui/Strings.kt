@@ -83,6 +83,17 @@ interface Strings {
     val ratePending: String
     fun synced(time: String): String
     val notSyncedYet: String
+    val syncTitle: String
+    val syncOk: String
+    /** How long something has been waiting, compact: "3 min", "2 h", "4 d". */
+    fun ageShort(minutes: Long): String
+    val syncShortSignIn: String
+    val syncShortAccess: String
+    val syncShortWarning: String
+    val syncShortOffline: String
+    fun syncShortError(message: String?): String
+    fun oldestWaiting(age: String): String
+    val close: String
     fun waiting(n: Long): String
     val offline: String
     fun syncWarning(n: Int): String
@@ -262,6 +273,20 @@ object EnglishStrings : Strings {
     override val ratePending = "rate pending"
     override fun synced(time: String) = "Synced $time"
     override val notSyncedYet = "Not synced yet"
+    override val syncTitle = "Sync"
+    override val syncOk = "Synced"
+    override fun ageShort(minutes: Long) = when {
+        minutes < 60 -> "$minutes min"
+        minutes < 48 * 60 -> "${minutes / 60} h"
+        else -> "${minutes / (24 * 60)} d"
+    }
+    override val syncShortSignIn = "sign in again"
+    override val syncShortAccess = "no access to the sheet"
+    override val syncShortWarning = "a change didn't land"
+    override val syncShortOffline = "offline"
+    override fun syncShortError(message: String?) = message?.takeIf { it.isNotBlank() } ?: "sync error"
+    override fun oldestWaiting(age: String) = "Oldest waiting change: $age ago."
+    override val close = "Close"
     override fun waiting(n: Long) = "$n waiting"
     override val offline = "Offline, will sync when back online"
     override fun syncWarning(n: Int) = "⚠️ ${if (n == 1) "1 change" else "$n changes"} didn't land in the sheet as expected (someone may have edited it at the same moment). Retrying; check Recently removed."
@@ -451,6 +476,20 @@ object PolishStrings : Strings {
     override val ratePending = "kurs wkrótce"
     override fun synced(time: String) = "Zsynchronizowano $time"
     override val notSyncedYet = "Jeszcze nie zsynchronizowano"
+    override val syncTitle = "Synchronizacja"
+    override val syncOk = "Zsynchronizowano"
+    override fun ageShort(minutes: Long) = when {
+        minutes < 60 -> "$minutes min"
+        minutes < 48 * 60 -> "${minutes / 60} godz."
+        else -> "${minutes / (24 * 60)} dni"
+    }
+    override val syncShortSignIn = "zaloguj się ponownie"
+    override val syncShortAccess = "brak dostępu do arkusza"
+    override val syncShortWarning = "zmiana nie trafiła"
+    override val syncShortOffline = "offline"
+    override fun syncShortError(message: String?) = message?.takeIf { it.isNotBlank() } ?: "błąd synchronizacji"
+    override fun oldestWaiting(age: String) = "Najstarsza oczekująca zmiana: $age temu."
+    override val close = "Zamknij"
     override fun waiting(n: Long) = "$n ${plural(n, "czeka", "czekają", "czeka")}"
     override val offline = "Brak sieci, synchronizacja po powrocie online"
     override fun syncWarning(n: Int) = "⚠️ $n ${plural(n.toLong(), "zmiana nie trafiła", "zmiany nie trafiły", "zmian nie trafiło")} do arkusza tak, jak powinno (ktoś mógł go edytować w tej samej chwili). Ponawiam; sprawdź Ostatnio usunięte."

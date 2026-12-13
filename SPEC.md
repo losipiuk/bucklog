@@ -442,6 +442,17 @@ plus 2 per pending update/delete. Outbox items are batched where possible.
   copies. It's on by default only for whoever created the sheet. **Back up now** and **Open backups folder** are
   there too. Restoring = open a copy, or point the app at it (Use another sheet).
 
+
+### 6.9 Sync indicator
+- A small status sits in the top bar of the main (amount) screen, next to History. Not in the quick-add panel.
+- 🟢 **Synced** (check mark) when nothing is pending; still green, as "**N waiting**", while the oldest
+  pending change is under 1 minute old (the upload is on its way).
+- 🟡 "**N waiting · 3 min**" when the oldest pending change has waited 1–10 minutes.
+- 🔴 after 10 minutes, or right away on a sync error (sign-in, sheet access, any other failure) or a write that
+  didn't land, with a short reason or the error message: "**2 waiting · 15 min · sign in again**". Being offline
+  alone isn't red; the waiting time decides.
+- Tapping it shows the full status (last sync, pending, error, oldest waiting change) with **Sync now**.
+- Each queued change records when it was queued (`outbox.queued_at`); the screen re-checks every 10 s.
 ---
 
 ## 7. Local data model

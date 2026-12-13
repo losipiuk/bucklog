@@ -36,7 +36,10 @@ import androidx.compose.ui.unit.dp
 import net.osipiuk.bucklog.ui.AppGraph
 import net.osipiuk.bucklog.ui.AppIcons
 import net.osipiuk.bucklog.ui.Platform
+import net.osipiuk.bucklog.ui.components.SyncIndicator
 import net.osipiuk.bucklog.ui.components.SyncProblemBanner
+import androidx.compose.runtime.produceState
+import kotlinx.coroutines.delay
 
 @Composable
 fun AddExpenseScreen(
@@ -50,6 +53,13 @@ fun AddExpenseScreen(
 ) {
     val state by vm.state.collectAsState()
     val sync by graph.store.syncStatus.collectAsState(null)
+    // Re-evaluated every few seconds, so the indicator turns yellow/red while the screen stays open.
+    val now by produceState(graph.clock.now()) {
+        while (true) {
+            delay(10_000)
+            value = graph.clock.now()
+        }
+    }
     val ui = state ?: return
     var pickingCurrency by remember { mutableStateOf(false) }
     val keyboard = LocalSoftwareKeyboardController.current
@@ -80,6 +90,12 @@ fun AddExpenseScreen(
                     onNext = vm::next,
                     onOpenHistory = onOpenHistory,
                     onOpenMenu = onOpenMenu,
+                    // Main screen only: the quick-add panel stays minimal.
+                    statusIndicator = if (onOpenMenu != null) {
+                        { SyncIndicator(sync, now, graph) }
+                    } else {
+                        null
+                    },
                 )
                 AddStep.DETAILS -> DetailsStep(
                     state = ui,

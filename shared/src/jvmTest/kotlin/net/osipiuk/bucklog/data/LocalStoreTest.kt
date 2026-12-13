@@ -13,6 +13,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlin.time.Clock
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
 class LocalStoreTest {
@@ -76,5 +77,16 @@ class LocalStoreTest {
         store.reset()
         assertEquals(null, store.config.first().myName)
         assertEquals(0, store.outboxSize())
+    }
+
+    @Test
+    fun recordsWhenTheOldestPendingChangeWasQueued() = runTest {
+        assertEquals(null, store.syncStatus.first().oldestPending)
+        val before = Clock.System.now()
+        store.addEntry(entry("a", "2026-09-01T10:00:00Z"))
+        val status = store.syncStatus.first()
+        assertEquals(1, status.pendingChanges)
+        val queued = status.oldestPending!!
+        assertTrue(queued >= before - 1.seconds && queued <= Clock.System.now() + 1.seconds, "stamped with the current time, was $queued")
     }
 }

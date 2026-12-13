@@ -1,0 +1,2 @@
+-- Sync indicator: when each change was queued, to tell fresh pending changes from stuck ones.
+ALTER TABLE outbox ADD COLUMN queued_at INTEGER;

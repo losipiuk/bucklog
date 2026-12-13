@@ -30,7 +30,13 @@ private val DarkScheme = darkColorScheme(
 )
 
 /** Colors the Material scheme doesn't have. */
-data class ExtraColors(val refund: Color)
+data class ExtraColors(
+    val refund: Color,
+    /** Sync indicator: everything fine (green). */
+    val ok: Color = refund,
+    /** Sync indicator: changes waiting a bit long (amber). */
+    val warn: Color = Color(0xFF9A6700),
+)
 
 val LocalExtraColors = staticCompositionLocalOf { ExtraColors(refund = Color(0xFF2E7D32)) }
 
@@ -41,7 +47,11 @@ fun BucklogTheme(
     dark: Boolean = isSystemInDarkTheme(),
     content: @Composable () -> Unit,
 ) {
-    val extra = ExtraColors(refund = if (dark) Color(0xFF81C784) else Color(0xFF2E7D32))
+    val extra = if (dark) {
+        ExtraColors(refund = Color(0xFF81C784), warn = Color(0xFFFFCA28))
+    } else {
+        ExtraColors(refund = Color(0xFF2E7D32), warn = Color(0xFF9A6700))
+    }
     CompositionLocalProvider(LocalExtraColors provides extra) {
         MaterialTheme(colorScheme = dynamicScheme ?: if (dark) DarkScheme else LightScheme, content = content)
     }
