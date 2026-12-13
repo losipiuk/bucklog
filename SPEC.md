@@ -481,6 +481,12 @@ prefs: my_name, last_currency, default_currency, gift_months, spreadsheet_id  (p
 
 Amounts are always integer minor units internally, and rates are exact decimals. There are no floats in the domain.
 
+**No cloud backup of local data.** The family sheet is the backup. Android's Auto Backup would restore a stale
+local copy after a reinstall, including queued changes that would then overwrite newer edits in the sheet (and
+skip setup). So the app excludes everything from cloud backup (`data_extraction_rules.xml`; `backup_rules.xml` on
+Android 11 and older, where it also covers phone-to-phone transfer). On Android 12+ a phone-to-phone transfer
+still copies everything, because that copy is current. A reinstall therefore starts at setup.
+
 ---
 
 ## 8. Architecture
