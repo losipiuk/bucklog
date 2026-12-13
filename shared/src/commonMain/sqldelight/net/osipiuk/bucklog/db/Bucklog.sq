@@ -24,7 +24,8 @@ CREATE TABLE outbox (
     entry_id TEXT NOT NULL,           -- entry ID, or the category's name in the sheet for category ops
     attempts INTEGER NOT NULL DEFAULT 0,
     last_error TEXT,
-    payload TEXT                      -- UPDATE_CATEGORY: JSON with the new name, emoji and archived flag
+    payload TEXT,                     -- UPDATE_CATEGORY: JSON with the new name, emoji and archived flag
+    queued_at INTEGER                 -- epoch millis when queued (NULL for rows queued before migration 5)
 );
 
 CREATE TABLE category (
@@ -135,11 +136,12 @@ SELECT what, category, who, ts, hidden_until FROM entry WHERE status != 'INVALID
 recentCurrencies:
 SELECT currency FROM entry GROUP BY currency ORDER BY max(ts) DESC LIMIT ?;
 
+-- queued_at is stamped by SQLite (system clock, epoch millis), so callers don't pass a time.
 enqueue:
-INSERT INTO outbox(op, entry_id) VALUES (?, ?);
+INSERT INTO outbox(op, entry_id, queued_at) VALUES (?, ?, CAST((julianday('now') - 2440587.5) * 86400000 AS INTEGER));
 
 enqueueWithPayload:
-INSERT INTO outbox(op, entry_id, payload) VALUES (?, ?, ?);
+INSERT INTO outbox(op, entry_id, payload, queued_at) VALUES (?, ?, ?, CAST((julianday('now') - 2440587.5) * 86400000 AS INTEGER));
 
 categoryOps:
 SELECT seq, op, entry_id, payload FROM outbox WHERE op IN ('ADD_CATEGORY', 'UPDATE_CATEGORY') ORDER BY seq;
@@ -158,6 +160,10 @@ DELETE FROM outbox WHERE op IN ('UPSERT', 'DELETE') AND entry_id = ?;
 
 pendingCount:
 SELECT count(*) FROM outbox;
+
+-- When the longest-waiting change was queued; 0 when that's unknown (queued before migration 5), NULL when none.
+oldestPending:
+SELECT min(coalesce(queued_at, 0)) AS oldest FROM outbox;
 
 outboxByOp:
 SELECT seq, entry_id FROM outbox WHERE op = ? ORDER BY seq;

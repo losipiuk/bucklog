@@ -263,7 +263,8 @@ class LocalStore(
     val syncStatus: Flow<SyncStatus> = combine(
         q.allValues().asFlow().mapToList(io),
         q.pendingCount().asFlow().mapToOne(io),
-    ) { rows, pending ->
+        q.oldestPending().asFlow().mapToOne(io),
+    ) { rows, pending, oldest ->
         val values = rows.associate { it.name to it.content }
         SyncStatus(
             lastSuccess = values[SyncStatus.LAST_SUCCESS]?.toLongOrNull()?.let(Instant::fromEpochMilliseconds),
@@ -271,6 +272,7 @@ class LocalStore(
             warning = values[SyncStatus.WARNING],
             errorKind = values[SyncStatus.ERROR_KIND]?.let { k -> SyncErrorKind.entries.firstOrNull { it.name == k } },
             pendingChanges = pending,
+            oldestPending = oldest.oldest?.let(Instant::fromEpochMilliseconds),
         )
     }
 

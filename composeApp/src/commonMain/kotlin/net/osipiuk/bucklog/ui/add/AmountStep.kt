@@ -53,6 +53,8 @@ fun AmountStep(
     /** Null in the quick-add panel, which has no menu or History. */
     onOpenHistory: (() -> Unit)?,
     onOpenMenu: (() -> Unit)?,
+    /** Small status in the top bar, next to History (the main screen's sync indicator); null in quick add. */
+    statusIndicator: (@Composable () -> Unit)? = null,
 ) {
     val refund = state.form.refund
     val s = LocalStrings.current
@@ -65,7 +67,7 @@ fun AmountStep(
         Row(verticalAlignment = Alignment.CenterVertically) {
             onOpenMenu?.let { IconButton(onClick = it) { Icon(AppIcons.Menu, contentDescription = s.menu) } }
             Text("Bucklog", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
-            Spacer(Modifier.weight(1f))
+            Box(Modifier.weight(1f).padding(start = 8.dp), contentAlignment = Alignment.CenterEnd) { statusIndicator?.invoke() }
             onOpenHistory?.let { IconButton(onClick = it) { Icon(AppIcons.History, contentDescription = s.history) } }
         }
         Spacer(Modifier.weight(1f))
